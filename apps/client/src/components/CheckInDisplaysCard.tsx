@@ -28,6 +28,20 @@ function when(iso: string): string {
 }
 
 /**
+ * Turn the device the manager is using into the work device just paired: keep its token, leave no
+ * manager session behind, and show the check-in code. Shared by the home page and the dashboard.
+ */
+export function useBecomeWorkDevice() {
+  const navigate = useNavigate();
+  const { logout } = useAuth();
+  return (result: HomeDisplayPaired) => {
+    if (storeDisplayToken(result.token)) navigate('/check-in-display', { replace: true });
+    else window.location.assign(displayPairingUrl(result.token));
+    logout().catch(() => undefined);
+  };
+}
+
+/**
  * Manager panel for a home's work devices (check-in screens). Staff can only start a shift with
  * the rotating code a work device shows, so pairing one (an office tablet/laptop) is what lets this
  * home's staff check in. A work device is not a user: it holds its own revocable token that can
@@ -37,8 +51,6 @@ function when(iso: string): string {
  */
 export function CheckInDisplaysCard({ homeId }: { homeId: string }) {
   const queryClient = useQueryClient();
-  const navigate = useNavigate();
-  const { logout } = useAuth();
   const [name, setName] = useState('');
   const [paired, setPaired] = useState<HomeDisplayPaired | null>(null);
 
@@ -48,6 +60,7 @@ export function CheckInDisplaysCard({ homeId }: { homeId: string }) {
   });
   const refresh = () => queryClient.invalidateQueries({ queryKey: ['home-displays', homeId] });
 
+  const becomeWorkDevice = useBecomeWorkDevice();
   const pair = useMutation({
     mutationFn: (target: 'this-device' | 'link') =>
       pairHomeDisplay(homeId, name.trim()).then((result) => ({ result, target })),
@@ -57,10 +70,7 @@ export function CheckInDisplaysCard({ homeId }: { homeId: string }) {
         setPaired(result);
         return refresh();
       }
-      // This device becomes the work device: keep its token, leave no manager session behind.
-      if (storeDisplayToken(result.token)) navigate('/check-in-display', { replace: true });
-      else window.location.assign(displayPairingUrl(result.token));
-      logout().catch(() => undefined);
+      becomeWorkDevice(result);
     },
   });
   const revoke = useMutation({

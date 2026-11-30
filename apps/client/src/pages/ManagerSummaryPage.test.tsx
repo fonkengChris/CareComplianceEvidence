@@ -100,6 +100,16 @@ function mockApi(role: Role = 'MANAGER') {
       });
     }
     if (url.startsWith('/api/summary')) return json(makeSummary());
+    if (url.startsWith('/api/homes?') || url === '/api/homes')
+      return json([
+        {
+          id: 'home-1',
+          name: 'Oak House',
+          active: true,
+          createdAt: '2026-08-01T00:00:00.000Z',
+          updatedAt: '2026-08-01T00:00:00.000Z',
+        },
+      ]);
     return new Response(null, { status: 404 });
   });
 }
@@ -155,5 +165,27 @@ describe('ManagerSummaryPage', () => {
     const initial = label.textContent;
     fireEvent.click(screen.getByRole('button', { name: /Next/ }));
     await waitFor(() => expect(screen.getByText(/^Week of /).textContent).not.toBe(initial));
+  });
+
+  it('lets a manager set up a work device from the dashboard', async () => {
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: /Set up a work device/ }));
+    const homeSelect = (await screen.findByLabelText('Home')) as HTMLSelectElement;
+    await screen.findByRole('option', { name: 'Oak House' });
+    const submit = screen.getByRole('button', { name: 'Make this a work device' });
+    expect((submit as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.change(homeSelect, { target: { value: 'home-1' } });
+    fireEvent.change(screen.getByLabelText('Device name'), { target: { value: 'Office tablet' } });
+    expect((submit as HTMLButtonElement).disabled).toBe(false);
+    expect(screen.getByRole('link', { name: "that home's page" }).getAttribute('href')).toBe(
+      '/homes/home-1',
+    );
+  });
+
+  it('hides the work-device shortcut from non-managers', async () => {
+    mockApi('AUDITOR');
+    renderPage();
+    await screen.findByRole('button', { name: /Ada Lovelace/ });
+    expect(screen.queryByRole('button', { name: /Set up a work device/ })).toBeNull();
   });
 });

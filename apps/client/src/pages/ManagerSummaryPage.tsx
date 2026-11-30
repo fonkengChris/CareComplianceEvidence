@@ -1,12 +1,13 @@
 import type { WeeklySummaryRow } from '@care/shared';
 import { useQuery } from '@tanstack/react-query';
-import { ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronDown, ChevronLeft, ChevronRight, MonitorSmartphone } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import ComplianceBadge from '../components/ComplianceBadge';
 import ComplianceRing from '../components/ComplianceRing';
 import ExportReportButton from '../components/ExportReportButton';
+import { WorkDeviceSetupCard } from '../components/WorkDeviceSetupCard';
 import { Button, buttonVariants } from '../components/ui/button';
 import { Card, CardContent } from '../components/ui/card';
 import { cn } from '@/lib/utils';
@@ -31,6 +32,7 @@ export default function ManagerSummaryPage() {
   const isManager = user?.role === 'MANAGER';
   const [week, setWeek] = useState<string>(() => currentWeekCommencing());
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
+  const [settingUpDevice, setSettingUpDevice] = useState(false);
 
   const { data, isLoading, isError } = useQuery({
     queryKey: ['summary', week],
@@ -60,30 +62,48 @@ export default function ManagerSummaryPage() {
             </p>
           )}
         </div>
-        <div className="flex items-center gap-2" role="group" aria-label="Select week">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => setWeek((w) => shiftWeek(w, -7))}
-          >
-            <ChevronLeft className="size-4" />
-            Previous
-          </Button>
-          <span className="min-w-32 text-center text-sm font-medium tabular-nums">
-            Week of {week}
-          </span>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => setWeek((w) => shiftWeek(w, 7))}
-          >
-            Next
-            <ChevronRight className="size-4" />
-          </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          {isManager && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              aria-expanded={settingUpDevice}
+              onClick={() => setSettingUpDevice((v) => !v)}
+            >
+              <MonitorSmartphone className="size-4" />
+              Set up a work device
+            </Button>
+          )}
+          <div className="flex items-center gap-2" role="group" aria-label="Select week">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setWeek((w) => shiftWeek(w, -7))}
+            >
+              <ChevronLeft className="size-4" />
+              Previous
+            </Button>
+            <span className="min-w-32 text-center text-sm font-medium tabular-nums">
+              Week of {week}
+            </span>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setWeek((w) => shiftWeek(w, 7))}
+            >
+              Next
+              <ChevronRight className="size-4" />
+            </Button>
+          </div>
         </div>
       </div>
+
+      {isManager && settingUpDevice && (
+        <WorkDeviceSetupCard onClose={() => setSettingUpDevice(false)} />
+      )}
 
       {isLoading && (
         <p role="status" className="text-muted-foreground">
@@ -141,7 +161,7 @@ function OverviewBand({
   const reviewTotal = rows.reduce((sum, r) => sum + r.reviewHintCount, 0);
   const onTrack = planned.filter((r) => r.compliance?.status === 'ON_TRACK').length;
   const attention = planned.filter(
-    (r) => r.compliance?.status === 'ATTENTION' || r.compliance?.status === 'OVER_HOURS'
+    (r) => r.compliance?.status === 'ATTENTION' || r.compliance?.status === 'OVER_HOURS',
   ).length;
   const underTarget = planned.filter((r) => r.compliance?.status === 'UNDER_TARGET').length;
 
@@ -151,7 +171,9 @@ function OverviewBand({
         <div className="flex items-center gap-5">
           <ComplianceRing deliveryPct={overallPct} size="lg" />
           <div>
-            <p className="text-xs uppercase tracking-wide text-muted-foreground">Overall delivery</p>
+            <p className="text-xs uppercase tracking-wide text-muted-foreground">
+              Overall delivery
+            </p>
             <p className="font-display text-lg font-semibold">
               {toHours(delivered)} <span className="text-muted-foreground">of</span>{' '}
               {toHours(contracted)}
