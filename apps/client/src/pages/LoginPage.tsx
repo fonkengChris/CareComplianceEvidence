@@ -2,6 +2,7 @@ import { type FormEvent, useState } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import BrandLogo from '../components/BrandLogo';
+import InstallAppButton from '../components/InstallAppButton';
 import { Button } from '../components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../components/ui/card';
 import { Input } from '../components/ui/input';
@@ -91,6 +92,7 @@ export default function LoginPage() {
           </form>
         </CardContent>
       </Card>
+      <InstallAppButton className="mt-4" />
       {/* The provider's own logo; brightened slightly in dark mode so the blue wordmark stays
           legible. */}
       <img

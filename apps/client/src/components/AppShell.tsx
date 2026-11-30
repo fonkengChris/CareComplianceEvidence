@@ -19,6 +19,7 @@ import { useAuth } from '../auth/AuthContext';
 import { ROLE_LABELS } from '../lib/roles';
 import { storedDisplayToken } from '../lib/shifts';
 import BrandLogo from './BrandLogo';
+import InstallAppButton from './InstallAppButton';
 import ThemeToggle from './ThemeToggle';
 import { Button } from './ui/button';
 import { cn } from '@/lib/utils';
@@ -126,6 +127,7 @@ export default function AppShell() {
               )}
             </div>
             <div className="flex items-center gap-3">
+              <InstallAppButton compact />
               <ThemeToggle />
               {user && (
                 <NavLink
