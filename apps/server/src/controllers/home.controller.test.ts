@@ -115,14 +115,22 @@ describe('staff / key worker scoping', () => {
     homeAssignmentMock.listHomesForStaff.mockResolvedValueOnce([sample]);
     const res = mockRes();
     await controller.getById(
-      {
-        params: { id: OTHER_HOME },
-        user: { ...staffUser, role: 'KEY_WORKER' },
-      } as unknown as Request,
+      { params: { id: OTHER_HOME }, user: staffUser } as unknown as Request,
       res,
     );
     expect(res.statusCode).toBe(404);
     expect(serviceMock.getHome).not.toHaveBeenCalled();
+  });
+
+  it('lists every home for a key worker (supervisory, unscoped)', async () => {
+    homeAssignmentMock.listHomesForStaff.mockClear();
+    const res = mockRes();
+    await controller.list(
+      { query: {}, user: { ...staffUser, role: 'KEY_WORKER' } } as unknown as Request,
+      res,
+    );
+    expect(serviceMock.listHomes).toHaveBeenCalled();
+    expect(homeAssignmentMock.listHomesForStaff).not.toHaveBeenCalled();
   });
 
   it("404s the service users of a home the caller doesn't belong to", async () => {

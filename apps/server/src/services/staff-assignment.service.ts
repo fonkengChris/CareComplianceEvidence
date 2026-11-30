@@ -23,18 +23,9 @@ import { toPublicServiceUser } from './service-user.service';
  * records. Staff may view and record against the week plans of the service users they reach,
  * and only those (Phase 5, CLAUDE.md — enforced on the server, not just the UI).
  *
- * Key-worker REPORTS use the wider caseload (`listCaseloadIds` / `isInCaseload`): direct +
- * home membership, not shift-gated.
+ * KEY_WORKER is supervisory and is not scoped by this service at all (every home and service
+ * user, no shift needed) — see `isAssignmentScoped`.
  */
-
-/** The ids of homes a staff member is a member of (eligibility, not live access). */
-export async function memberHomeIdsForStaff(staffId: string): Promise<string[]> {
-  const rows = await db
-    .select({ homeId: staffHomeAssignments.homeId })
-    .from(staffHomeAssignments)
-    .where(eq(staffHomeAssignments.staffId, staffId));
-  return rows.map((r) => r.homeId);
-}
 
 /**
  * The ids of homes a staff member currently reaches via the home path: still a member AND
@@ -92,15 +83,6 @@ async function listReachable(staffId: string, homeIds: string[]): Promise<Servic
  */
 export async function listAssignmentsForStaff(staffId: string): Promise<ServiceUser[]> {
   return listReachable(staffId, await activeShiftHomeIdsForStaff(staffId));
-}
-
-/**
- * A key worker's report caseload ids: direct assignments plus every home they belong to,
- * regardless of shift (CLAUDE.md KEY_WORKER rule). Used for reports only, never recording.
- */
-export async function listCaseloadIds(staffId: string): Promise<string[]> {
-  const rows = await listReachable(staffId, await memberHomeIdsForStaff(staffId));
-  return rows.map((su) => su.id);
 }
 
 /**
@@ -243,9 +225,4 @@ async function reaches(
  */
 export async function isStaffAssigned(staffId: string, serviceUserId: string): Promise<boolean> {
   return reaches(staffId, serviceUserId, await activeShiftHomeIdsForStaff(staffId));
-}
-
-/** Whether a service user is in a key worker's report caseload (see `listCaseloadIds`). */
-export async function isInCaseload(staffId: string, serviceUserId: string): Promise<boolean> {
-  return reaches(staffId, serviceUserId, await memberHomeIdsForStaff(staffId));
 }

@@ -1,6 +1,7 @@
 import { homeAssignmentCreateSchema, staffAssignmentCreateSchema } from '@care/shared';
 import type { Request, Response } from 'express';
 import * as homeAssignmentService from '../services/home-assignment.service';
+import * as serviceUserService from '../services/service-user.service';
 import * as staffAssignmentService from '../services/staff-assignment.service';
 
 /**
@@ -10,10 +11,16 @@ import * as staffAssignmentService from '../services/staff-assignment.service';
  * enforced by route middleware.
  */
 
-/** GET /assignments/me — the service users the caller currently supervises. */
+/**
+ * GET /assignments/me — the service users the caller currently supervises. A KEY_WORKER is
+ * supervisory and covers every active service user (no assignment or shift needed).
+ */
 export async function me(req: Request, res: Response): Promise<void> {
-  const staffId = req.user!.sub;
-  const rows = await staffAssignmentService.listAssignmentsForStaff(staffId);
+  if (req.user!.role === 'KEY_WORKER') {
+    res.json(await serviceUserService.listServiceUsers({ active: true }));
+    return;
+  }
+  const rows = await staffAssignmentService.listAssignmentsForStaff(req.user!.sub);
   res.json(rows);
 }
 

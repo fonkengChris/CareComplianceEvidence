@@ -121,11 +121,9 @@ describe('App routing', () => {
     });
 
     renderApp();
-    expect(
-      await screen.findByText(
-        'No service users to show. If you work at a home, start a shift to see its residents.',
-      ),
-    ).toBeDefined();
+    // Supervisory: every service user, no shift check-in card.
+    expect(await screen.findByText('No active service users yet.')).toBeDefined();
+    expect(screen.queryByText(/start a shift/i)).toBeNull();
     expect(screen.getByText('Welcome, Morgan Manager')).toBeDefined();
     expect(screen.getByText('Key worker')).toBeDefined();
     const navLinks = screen.getAllByRole('link').map((a) => a.textContent?.trim());

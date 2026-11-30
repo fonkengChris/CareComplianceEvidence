@@ -70,13 +70,15 @@ Rules to preserve when touching this model:
 | Role | Can | Cannot |
 |---|---|---|
 | **STAFF** | View assigned plans, record time spent/comments/outcome | Change contracted hours, edit allocated time, manage service users, edit calculated totals |
-| **KEY_WORKER** | Everything STAFF can, plus the Reports page (period reports + PDFs) — only for their caseload: the service users assigned to them (directly or via a home) | Any read or report for service users outside their caseload; anything STAFF cannot do |
+| **KEY_WORKER** | Supervisory: everything STAFF can, but across **every** home and service user with no shift/check-in code needed (recording, house checks at any home), plus the Reports page (period reports + PDFs) for all service users | Any write STAFF cannot do (manage service users/homes/plans/users); week plans older than the staff history window (use Reports) |
 | **MANAGER** | Full CRUD on service users, week plans, activities; view summaries/reports | — |
 | **AUDITOR** | Reports page only — for the service users a manager **assigned** them on their user form (GDPR: an auditor never lists or learns of any other service user) | Any write; any other read (dashboard, service users, homes, week plans, audit history, settings, or any list of service users) |
 
 **Home access is shift-gated, and starting a shift needs proof of presence (GDPR).** Being assigned to a
-home only makes STAFF/KEY_WORKER *eligible*; they reach that home's service users (dashboard, week
-plans, recording) only while they hold an active `ShiftSession` there. Self-starting a shift needs the
+home only makes STAFF *eligible*; they reach that home's service users (dashboard, week
+plans, recording) only while they hold an active `ShiftSession` there. KEY_WORKER is exempt
+(supervisory): `isAssignmentScoped` is STAFF-only, so key workers reach every home and service user
+without a shift. Self-starting a shift needs the
 home's **rotating 6-digit on-site check-in code** (TOTP-style HMAC of the server-only
 `homes.checkInSecret`, `auth/check-in-code.ts`) shown on a manager-paired **work device**
 (`HomeDisplayDevice`, public `/check-in-display` page, authenticated only by its own revocable
@@ -93,14 +95,14 @@ Direct per-service-user assignments are **time-limited** (`staff_assignments.end
 assign, renewable, audited ASSIGN/UNASSIGN against the service user); expired links grant nothing.
 STAFF/KEY_WORKER only open/record week plans from the current week back `STAFF_HISTORY_WEEKS`
 (default 2) — `isWithinStaffWindow` in `week-plan.service.ts`, enforced in `getById`, the staff list
-and `requireAssignment`. KEY_WORKER *reports* use the full caseload (unexpired direct + home
-membership), not shift-gated or windowed. Reach resolves centrally in `staff-assignment.service.ts`.
+and `requireAssignment` (`isHistoryWindowed` in shared enums). KEY_WORKER *reports* cover every
+service user, not windowed. Reach resolves centrally in `staff-assignment.service.ts`.
 
 **House checks** (`/checks`, `/api/house-checks`): manager-editable check templates (seeded from the
 paper forms by `db:seed-checks`) with ONE schedule for every home — daily, or weekly on chosen days,
 optional same-day `dueByTime` (Europe/London). An occurrence stays open until the next scheduled
 date; only the open one can be submitted (late after its day/due-by time; MISSED once the next
-begins). STAFF/KEY_WORKER complete checks only for their active-shift home; the server stamps the
+begins). STAFF complete checks only for their active-shift home (KEY_WORKER: any home); the server stamps the
 signer's name, snapshots the definition and renders the PDF once (server-side @react-pdf,
 `pdf/check-submission-document.tsx`) into R2 `house-checks/{homeId}/{id}.pdf` (bytea fallback).
 `flagWhen` answers are "report to management" issues — highlighted, never notifications. No

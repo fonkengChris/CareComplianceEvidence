@@ -33,12 +33,14 @@ import { currentWeekCommencing, shiftWeek } from '../lib/week';
 
 /**
  * House checks. Staff (mobile-first) see the checks that can be done at the home they're on
- * shift at and open the form; managers (table) see each home's week — which checks were done,
- * late or missed — and download the signed PDFs.
+ * shift at and open the form; key workers (supervisory, no shift needed) pick any home; managers
+ * (table) see each home's week — which checks were done, late or missed — and download the
+ * signed PDFs.
  */
 export default function ChecksPage() {
   const { user } = useAuth();
-  return user?.role === 'MANAGER' ? <ManagerChecks /> : <StaffChecks />;
+  if (user?.role === 'MANAGER') return <ManagerChecks />;
+  return <StaffChecks keyWorker={user?.role === 'KEY_WORKER'} />;
 }
 
 function formPath(o: Pick<CheckOccurrence, 'templateId' | 'dueDate'>, homeId: string) {
@@ -49,9 +51,22 @@ function timeOf(iso: string): string {
   return new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
 }
 
-function StaffChecks() {
-  const shift = useQuery({ queryKey: ['shifts', 'me'], queryFn: fetchMyShift });
-  const homeId = shift.data?.homeId;
+function StaffChecks({ keyWorker }: { keyWorker: boolean }) {
+  // Staff reach only the home they're on shift at; a key worker may complete checks at any home.
+  const shift = useQuery({
+    queryKey: ['shifts', 'me'],
+    queryFn: fetchMyShift,
+    enabled: !keyWorker,
+  });
+  const homes = useQuery({
+    queryKey: ['homes', 'active'],
+    queryFn: () => fetchHomes('active'),
+    enabled: keyWorker,
+  });
+  const [selectedHome, setSelectedHome] = useState('');
+  const kwHome = homes.data?.find((h) => h.id === selectedHome) ?? homes.data?.[0];
+  const homeId = keyWorker ? kwHome?.id : shift.data?.homeId;
+  const homeName = keyWorker ? kwHome?.name : shift.data?.homeName;
   const due = useQuery({
     queryKey: ['house-checks', 'due', homeId],
     queryFn: () => fetchDueChecks(homeId!),
@@ -63,16 +78,33 @@ function StaffChecks() {
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">House checks</h1>
         <p className="text-sm text-muted-foreground">
-          {shift.data ? `Checks to complete at ${shift.data.homeName}.` : 'Checks for your home.'}
+          {homeName ? `Checks to complete at ${homeName}.` : 'Checks for your home.'}
         </p>
       </div>
 
-      {(shift.isLoading || due.isLoading) && (
+      {keyWorker && homes.data && homes.data.length > 0 && (
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="kw-check-home">Home</Label>
+          <Select
+            id="kw-check-home"
+            value={homeId ?? ''}
+            onChange={(e) => setSelectedHome(e.target.value)}
+          >
+            {homes.data.map((h) => (
+              <option key={h.id} value={h.id}>
+                {h.name}
+              </option>
+            ))}
+          </Select>
+        </div>
+      )}
+
+      {(shift.isLoading || homes.isLoading || due.isLoading) && (
         <p role="status" className="text-muted-foreground">
           Loading…
         </p>
       )}
-      {shift.isSuccess && !shift.data && (
+      {!keyWorker && shift.isSuccess && !shift.data && (
         <Card>
           <CardContent className="flex flex-col items-center gap-3 p-8 text-center text-muted-foreground">
             <p>Start a shift at your home to see and complete its checks.</p>

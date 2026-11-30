@@ -1,5 +1,6 @@
 import {
   isAssignmentScoped,
+  isHistoryWindowed,
   dayEntriesReplaceSchema,
   dayEntryRecordSchema,
   dayEntryStaffCreateSchema,
@@ -22,12 +23,20 @@ import * as weekPlanService from '../services/week-plan.service';
 export async function list(req: Request, res: Response): Promise<void> {
   const raw = req.query.serviceUserId;
   const serviceUserId = typeof raw === 'string' && raw.length > 0 ? raw : undefined;
-  // STAFF/KEY_WORKER are scoped to the service users in their supervision group; managers
-  // see every plan (CLAUDE.md).
-  const rows = isAssignmentScoped(req.user!.role)
-    ? await weekPlanService.listWeekPlansForStaff(req.user!.sub, serviceUserId)
-    : await weekPlanService.listWeekPlans({ serviceUserId });
-  res.json(rows);
+  // STAFF are scoped to the service users in their supervision group (and the history window);
+  // KEY_WORKER sees every service user's plans but only within the window; managers see every
+  // plan (CLAUDE.md).
+  const role = req.user!.role;
+  if (isAssignmentScoped(role)) {
+    res.json(await weekPlanService.listWeekPlansForStaff(req.user!.sub, serviceUserId));
+    return;
+  }
+  const rows = await weekPlanService.listWeekPlans({ serviceUserId });
+  res.json(
+    isHistoryWindowed(role)
+      ? rows.filter((p) => weekPlanService.isWithinStaffWindow(p.weekCommencing))
+      : rows,
+  );
 }
 
 export async function getById(req: Request, res: Response): Promise<void> {
@@ -36,11 +45,12 @@ export async function getById(req: Request, res: Response): Promise<void> {
     res.status(404).json({ error: 'Week plan not found' });
     return;
   }
-  // Out-of-group and out-of-window (older) plans are hidden from STAFF/KEY_WORKER as 404 (never
-  // reveal existence).
+  // Out-of-window (older) plans are hidden from STAFF/KEY_WORKER, and out-of-group plans from
+  // STAFF, as 404 (never reveal existence). KEY_WORKER reaches every service user.
   if (
-    isAssignmentScoped(req.user!.role) &&
-    (!weekPlanService.isWithinStaffWindow(found.weekCommencing) ||
+    (isHistoryWindowed(req.user!.role) &&
+      !weekPlanService.isWithinStaffWindow(found.weekCommencing)) ||
+    (isAssignmentScoped(req.user!.role) &&
       !(await isStaffAssigned(req.user!.sub, found.serviceUserId)))
   ) {
     res.status(404).json({ error: 'Week plan not found' });

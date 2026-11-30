@@ -12,11 +12,12 @@ import { activeShiftHomeIdsForStaff } from '../services/staff-assignment.service
 
 /**
  * House-check controllers: HTTP glue only (CLAUDE.md layering). Roles are enforced by route
- * middleware; the per-request rule enforced here is that STAFF/KEY_WORKER act only for the home
- * they are on shift at (the same shift gate as a home's service users).
+ * middleware; the per-request rule enforced here is that STAFF act only for the home they are on
+ * shift at (the same shift gate as a home's service users). KEY_WORKER (supervisory) and MANAGER
+ * may act for any home.
  */
 
-/** Whether the caller may act for this home: managers always, staff only while on shift there. */
+/** Whether the caller may act for this home: managers/key workers always, staff only on shift there. */
 async function canActForHome(req: Request, homeId: string): Promise<boolean> {
   if (!isAssignmentScoped(req.user!.role)) return true;
   return (await activeShiftHomeIdsForStaff(req.user!.sub)).includes(homeId);

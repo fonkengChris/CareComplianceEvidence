@@ -113,17 +113,25 @@ describe('list (staff / key worker)', () => {
     expect(res.body).toEqual([sample]);
   });
 
-  it('applies ?active=false to a key worker caseload', async () => {
+  it('applies ?active=false to a staff caseload', async () => {
     assignmentMock.listAssignmentsForStaff.mockResolvedValueOnce([sample]);
     const res = mockRes();
     await controller.list(
-      {
-        query: { active: 'false' },
-        user: { ...staffUser, role: 'KEY_WORKER' },
-      } as unknown as Request,
+      { query: { active: 'false' }, user: staffUser } as unknown as Request,
       res,
     );
     expect(res.body).toEqual([]);
+  });
+
+  it('lists every service user for a key worker (supervisory, unscoped)', async () => {
+    assignmentMock.listAssignmentsForStaff.mockClear();
+    const res = mockRes();
+    await controller.list(
+      { query: {}, user: { ...staffUser, role: 'KEY_WORKER' } } as unknown as Request,
+      res,
+    );
+    expect(serviceMock.listServiceUsers).toHaveBeenCalledWith({ active: undefined });
+    expect(assignmentMock.listAssignmentsForStaff).not.toHaveBeenCalled();
   });
 });
 

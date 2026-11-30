@@ -3,13 +3,12 @@ import { afterEach, describe, expect, it, mock } from 'bun:test';
 import type { Request, Response } from 'express';
 import * as realAccess from '../services/auditor-access.service';
 import * as realReport from '../services/report.service';
-import * as realAssignment from '../services/staff-assignment.service';
 import * as realWeekPlan from '../services/week-plan.service';
 
 /**
  * Report controller tests: an AUDITOR only sees reports for service users a manager approved
  * them to audit (others read as 404, and the period overview is scoped to the approved ids);
- * a KEY_WORKER only sees their own caseload (same 404/scoping); a MANAGER is never scoped. DB-touching service functions are stubbed via mock.module, keeping
+ * KEY_WORKER (supervisory) and MANAGER are never scoped. DB-touching service functions are stubbed via mock.module, keeping
  * the real pure helpers (mondayOf, weekCountBetween, …) so other test files are unaffected.
  */
 
@@ -28,11 +27,6 @@ const reportMock = {
   ),
   getWeekPlanReport: mock<typeof realReport.getWeekPlanReport>(() => Promise.resolve(null)),
 };
-const assignmentMock = {
-  ...realAssignment,
-  isInCaseload: mock<typeof realAssignment.isInCaseload>(() => Promise.resolve(false)),
-  listCaseloadIds: mock<typeof realAssignment.listCaseloadIds>(() => Promise.resolve([])),
-};
 const weekPlanMock = {
   ...realWeekPlan,
   serviceUserIdForPlan: mock<typeof realWeekPlan.serviceUserIdForPlan>(() => Promise.resolve(SU)),
@@ -41,7 +35,6 @@ const weekPlanMock = {
 mock.module('../services/auditor-access.service', () => accessMock);
 mock.module('../services/report.service', () => reportMock);
 mock.module('../services/week-plan.service', () => weekPlanMock);
-mock.module('../services/staff-assignment.service', () => assignmentMock);
 // Successful report reads are logged as VIEW rows (GDPR accountability).
 const auditMock = { recordView: mock((): Promise<void> => Promise.resolve()) };
 mock.module('../services/audit.service', () => auditMock);
@@ -83,8 +76,6 @@ function mockRes() {
 afterEach(() => {
   accessMock.approvedServiceUserIds.mockReset();
   accessMock.isAuditorApproved.mockReset();
-  assignmentMock.isInCaseload.mockReset();
-  assignmentMock.listCaseloadIds.mockReset();
   reportMock.getPeriodSummary.mockClear();
   reportMock.getServiceUserPeriodReport.mockClear();
   reportMock.getWeekPlanReport.mockClear();
@@ -98,12 +89,10 @@ describe('getPeriodSummary', () => {
     expect(reportMock.getPeriodSummary).toHaveBeenCalledWith('2026-10-12', '2026-10-12', [SU]);
   });
 
-  it("scopes a key worker's overview to their assigned service users", async () => {
-    assignmentMock.listCaseloadIds.mockResolvedValueOnce([SU]);
+  it('does not scope a key worker (supervisory: every service user)', async () => {
     await controller.getPeriodSummary(mockReq('KEY_WORKER'), mockRes());
-    expect(assignmentMock.listCaseloadIds).toHaveBeenCalledWith(AUDITOR);
     expect(accessMock.approvedServiceUserIds).not.toHaveBeenCalled();
-    expect(reportMock.getPeriodSummary).toHaveBeenCalledWith('2026-10-12', '2026-10-12', [SU]);
+    expect(reportMock.getPeriodSummary).toHaveBeenCalledWith('2026-10-12', '2026-10-12', undefined);
   });
 
   it('does not scope a manager', async () => {
@@ -131,29 +120,17 @@ describe('getServiceUserPeriodReport', () => {
 });
 
 describe('getServiceUserPeriodReport (key worker)', () => {
-  it('404s a key worker for a service user outside their caseload', async () => {
-    assignmentMock.isInCaseload.mockResolvedValueOnce(false);
-    const res = mockRes();
-    await controller.getServiceUserPeriodReport(mockReq('KEY_WORKER', { id: SU }), res);
-    expect(res.statusCode).toBe(404);
-    expect(reportMock.getServiceUserPeriodReport).not.toHaveBeenCalled();
-  });
-
-  it('loads the report for a service user in their caseload', async () => {
-    assignmentMock.isInCaseload.mockResolvedValueOnce(true);
+  it("loads any service user's report for a key worker, with no grant check", async () => {
     await controller.getServiceUserPeriodReport(mockReq('KEY_WORKER', { id: SU }), mockRes());
-    expect(assignmentMock.isInCaseload).toHaveBeenCalledWith(AUDITOR, SU);
+    expect(accessMock.isAuditorApproved).not.toHaveBeenCalled();
     expect(reportMock.getServiceUserPeriodReport).toHaveBeenCalled();
   });
 });
 
 describe('getWeekPlanReport', () => {
-  it('404s a key worker for a plan outside their caseload', async () => {
-    assignmentMock.isInCaseload.mockResolvedValueOnce(false);
-    const res = mockRes();
-    await controller.getWeekPlanReport(mockReq('KEY_WORKER', { id: PLAN }), res);
-    expect(res.statusCode).toBe(404);
-    expect(reportMock.getWeekPlanReport).not.toHaveBeenCalled();
+  it('loads any week report for a key worker', async () => {
+    await controller.getWeekPlanReport(mockReq('KEY_WORKER', { id: PLAN }), mockRes());
+    expect(reportMock.getWeekPlanReport).toHaveBeenCalledWith(PLAN);
   });
 
   it("404s an auditor for a plan of a service user they aren't approved for", async () => {

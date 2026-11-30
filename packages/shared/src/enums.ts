@@ -11,8 +11,8 @@ import { z } from 'zod';
  * domain files) to avoid import cycles through the barrel.
  */
 /**
- * KEY_WORKER is a staff member in charge of a caseload: they record like STAFF and may also read
- * reports, but only for the service users assigned to them (directly or via a home).
+ * KEY_WORKER is a supervisory staff member: they record like STAFF and read reports, across every
+ * home and service user, without needing an on-site shift (no assignment or check-in code).
  */
 export const ROLES = ['STAFF', 'KEY_WORKER', 'MANAGER', 'AUDITOR'] as const;
 export const WEEKDAYS = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'] as const;
@@ -38,9 +38,18 @@ export type Outcome = z.infer<typeof outcomeSchema>;
 export type AccessRequestStatus = z.infer<typeof accessRequestStatusSchema>;
 
 /**
- * Whether a role's reach is limited to its assigned service users (direct + home union). STAFF
- * and KEY_WORKER are; MANAGER covers everyone and AUDITOR is scoped by approved access instead.
+ * Whether a role's reach is limited to its assigned service users (direct + active-shift home
+ * union). Only STAFF is; KEY_WORKER and MANAGER cover everyone (KEY_WORKER is supervisory) and
+ * AUDITOR is scoped by manager-assigned access instead.
  */
 export function isAssignmentScoped(role: Role): boolean {
+  return role === 'STAFF';
+}
+
+/**
+ * Whether a role only opens/records week plans from the recent-weeks window (GDPR minimisation,
+ * `STAFF_HISTORY_WEEKS`). STAFF and KEY_WORKER are; a key worker's longer history is via Reports.
+ */
+export function isHistoryWindowed(role: Role): boolean {
   return role === 'STAFF' || role === 'KEY_WORKER';
 }

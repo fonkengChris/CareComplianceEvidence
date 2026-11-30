@@ -77,11 +77,22 @@ describe('requireAssignment', () => {
     expect(next).not.toHaveBeenCalled();
   });
 
-  it('403s a KEY_WORKER for a service user outside their caseload', async () => {
+  it('lets a KEY_WORKER through for any service user, without an assignment or shift', async () => {
     weekPlanMock.planScope.mockResolvedValueOnce(inWindow);
-    assignmentMock.isStaffAssigned.mockResolvedValueOnce(false);
+    assignmentMock.isStaffAssigned.mockClear();
     const { res, next } = await run({ ...staff, role: 'KEY_WORKER' });
-    expect(res.statusCode).toBe(403);
+    expect(next).toHaveBeenCalledTimes(1);
+    expect(res.statusCode).toBe(200);
+    expect(assignmentMock.isStaffAssigned).not.toHaveBeenCalled();
+  });
+
+  it('404s a KEY_WORKER for a plan older than the history window', async () => {
+    weekPlanMock.planScope.mockResolvedValueOnce({
+      serviceUserId: 'su-1',
+      weekCommencing: '2026-10-05',
+    });
+    const { res, next } = await run({ ...staff, role: 'KEY_WORKER' });
+    expect(res.statusCode).toBe(404);
     expect(next).not.toHaveBeenCalled();
   });
 

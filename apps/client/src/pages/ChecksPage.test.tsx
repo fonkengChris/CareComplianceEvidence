@@ -10,7 +10,7 @@ import ChecksPage from './ChecksPage';
 
 /**
  * Component tests for the Checks page: staff see the open checks at their shift home (or a
- * prompt to start a shift); managers see the week grid with statuses and PDF downloads.
+ * prompt to start a shift); key workers pick any home; managers see the week grid with statuses and PDF downloads.
  */
 
 const HOME = '33333333-3333-4333-8333-333333333333';
@@ -179,6 +179,16 @@ describe('ChecksPage (staff)', () => {
     mockRoutes('STAFF', { onShift: false });
     renderPage();
     expect(await screen.findByText(/Start a shift at your home/)).toBeDefined();
+  });
+
+  it('lets a key worker pick any home without a shift', async () => {
+    mockRoutes('KEY_WORKER', { onShift: false });
+    renderPage();
+    expect(await screen.findByText('Daily Checks')).toBeDefined();
+    expect(screen.getByLabelText('Home')).toBeDefined();
+    expect(screen.queryByText(/Start a shift at your home/)).toBeNull();
+    const start = screen.getByRole('link', { name: 'Start' });
+    expect(start.getAttribute('href')).toBe(`/checks/${TEMPLATE}/${HOME}/2026-11-24`);
   });
 });
 

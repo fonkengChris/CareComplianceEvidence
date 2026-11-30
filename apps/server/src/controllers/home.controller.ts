@@ -7,8 +7,8 @@ import { activeShiftHomeIdsForStaff } from '../services/staff-assignment.service
 /**
  * Home controllers: HTTP glue only — validate input, call the service, map to status
  * codes (CLAUDE.md layering). Reads are open to STAFF/KEY_WORKER/MANAGER; writes are
- * MANAGER-only, enforced by route middleware. STAFF/KEY_WORKER only see the homes they are
- * assigned to — any other home reads as 404 (never reveal existence).
+ * MANAGER-only, enforced by route middleware. STAFF only see the homes they are assigned to —
+ * any other home reads as 404 (never reveal existence); KEY_WORKER (supervisory) sees every home.
  */
 
 /** Whether the caller may read a home: managers always, staff only for homes they belong to. */

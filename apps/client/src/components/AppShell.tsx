@@ -43,7 +43,7 @@ function navItems(role: string | undefined): NavItem[] {
     // House checks: staff complete them on shift; managers review every home.
     { to: '/checks', label: 'Checks', icon: ClipboardCheck },
   ];
-  // Key workers record like staff and also read reports for their own caseload.
+  // Key workers record like staff and also read reports for every service user (supervisory).
   if (role === 'KEY_WORKER') items.push({ to: '/reports', label: 'Reports', icon: FileText });
   if (role === 'MANAGER') {
     items.push({ to: '/service-users', label: 'Service Users', icon: Users });

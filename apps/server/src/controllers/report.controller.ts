@@ -2,7 +2,6 @@ import type { Request, Response } from 'express';
 import { recordView } from '../services/audit.service';
 import * as auditorAccessService from '../services/auditor-access.service';
 import * as reportService from '../services/report.service';
-import * as staffAssignmentService from '../services/staff-assignment.service';
 import { serviceUserIdForPlan } from '../services/week-plan.service';
 
 /**
@@ -10,27 +9,21 @@ import { serviceUserIdForPlan } from '../services/week-plan.service';
  * client renders into a PDF — for one week plan, for one service user over a longer period, or
  * the whole-period overview across service users. Role (MANAGER/AUDITOR/KEY_WORKER) is enforced
  * by route middleware; an AUDITOR is further scoped here to the service users a manager approved
- * them to audit, and a KEY_WORKER to their own caseload (direct or home membership, not
- * shift-gated) — anything else
- * reads as 404 (never reveal existence), and the overview lists only those.
+ * them to audit — anything else reads as 404 (never reveal existence), and the overview lists
+ * only those. KEY_WORKER is supervisory and, like MANAGER, sees every service user.
  */
 
-/**
- * Whether the caller may see a service user's reports: managers always, auditors if approved,
- * key workers if the service user is in their caseload.
- */
+/** Whether the caller may see a service user's reports: managers/key workers always, auditors if approved. */
 async function canSeeServiceUser(req: Request, serviceUserId: string): Promise<boolean> {
   const { role, sub } = req.user!;
   if (role === 'AUDITOR') return auditorAccessService.isAuditorApproved(sub, serviceUserId);
-  if (role === 'KEY_WORKER') return staffAssignmentService.isInCaseload(sub, serviceUserId);
   return true;
 }
 
-/** The service-user ids the caller's overview is limited to, or undefined for "all" (managers). */
+/** The service-user ids the caller's overview is limited to, or undefined for "all". */
 async function scopeFor(req: Request): Promise<string[] | undefined> {
   const { role, sub } = req.user!;
   if (role === 'AUDITOR') return auditorAccessService.approvedServiceUserIds(sub);
-  if (role === 'KEY_WORKER') return staffAssignmentService.listCaseloadIds(sub);
   return undefined;
 }
 

@@ -3,6 +3,7 @@ import {
   OUTCOMES,
   ROLES,
   isAssignmentScoped,
+  isHistoryWindowed,
   WEEKDAYS,
   outcomeSchema,
   roleSchema,
@@ -14,8 +15,9 @@ describe('shared enums', () => {
     expect([...ROLES]).toEqual(['STAFF', 'KEY_WORKER', 'MANAGER', 'AUDITOR']);
   });
 
-  it('scopes STAFF and KEY_WORKER to their assignments, not MANAGER/AUDITOR', () => {
-    expect(ROLES.filter(isAssignmentScoped)).toEqual(['STAFF', 'KEY_WORKER']);
+  it('scopes only STAFF to assignments; STAFF and KEY_WORKER to the history window', () => {
+    expect(ROLES.filter(isAssignmentScoped)).toEqual(['STAFF']);
+    expect(ROLES.filter(isHistoryWindowed)).toEqual(['STAFF', 'KEY_WORKER']);
   });
 
   it('WEEKDAYS covers Mon–Sun', () => {

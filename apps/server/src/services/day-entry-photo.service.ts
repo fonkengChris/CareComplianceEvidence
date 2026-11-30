@@ -3,7 +3,6 @@ import {
   type PhotoContentType,
   type Role,
   dayEntryPhotoSchema,
-  isAssignmentScoped,
 } from '@care/shared';
 import { and, asc, count, eq, inArray, isNotNull } from 'drizzle-orm';
 import { config } from '../config';
@@ -224,7 +223,7 @@ export async function deletePhoto(
       .where(and(eq(dayEntryPhotos.id, photoId), eq(dayEntries.weekPlanId, weekPlanId)))
       .limit(1);
     if (!photo) return { ok: false, reason: 'not_found' };
-    if (isAssignmentScoped(actor.role) && photo.uploadedById !== actor.sub) {
+    if (actor.role !== 'MANAGER' && photo.uploadedById !== actor.sub) {
       return { ok: false, reason: 'forbidden' };
     }
 
