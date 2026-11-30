@@ -109,7 +109,7 @@ describe('App routing', () => {
     }
   });
 
-  it('lands a key worker on their recording dashboard with Dashboard + Reports nav only', async () => {
+  it('lands a key worker on their recording dashboard with Dashboard, Service Users + Reports nav', async () => {
     mockApi(async (url) => {
       if (url === '/api/auth/refresh') {
         return jsonResponse({ accessToken: 't', user: { ...user, role: 'KEY_WORKER' } });
@@ -129,7 +129,8 @@ describe('App routing', () => {
     const navLinks = screen.getAllByRole('link').map((a) => a.textContent?.trim());
     expect(navLinks).toContain('Dashboard');
     expect(navLinks).toContain('Reports');
-    for (const hidden of ['Service Users', 'Homes', 'Audit', 'Users', 'Access requests']) {
+    expect(navLinks).toContain('Service Users');
+    for (const hidden of ['Homes', 'Audit', 'Users', 'Access requests']) {
       expect(navLinks).not.toContain(hidden);
     }
   });

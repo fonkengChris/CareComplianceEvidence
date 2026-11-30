@@ -70,7 +70,7 @@ Rules to preserve when touching this model:
 | Role | Can | Cannot |
 |---|---|---|
 | **STAFF** | View assigned plans, record time spent/comments/outcome | Change contracted hours, edit allocated time, manage service users, edit calculated totals |
-| **KEY_WORKER** | Supervisory: everything STAFF can, but across **every** home and service user with no shift/check-in code needed (recording, house checks at any home), plus the Reports page (period reports + PDFs) for all service users | Any write STAFF cannot do (manage service users/homes/plans/users); week plans older than the staff history window (use Reports) |
+| **KEY_WORKER** | Supervisory: everything STAFF can, but across **every** home and service user with no shift/check-in code needed (recording, house checks at any home), plus weekly planning (create/edit/duplicate week plans, templates, generate weeks), the house-checks review (all-homes overview + per-home week grid) and the Reports page for all service users | Manage service users/homes/users/assignments, edit check templates or settings; week plans older than the staff history window (use Reports) |
 | **MANAGER** | Full CRUD on service users, week plans, activities; view summaries/reports | — |
 | **AUDITOR** | Reports page only — for the service users a manager **assigned** them on their user form (GDPR: an auditor never lists or learns of any other service user) | Any write; any other read (dashboard, service users, homes, week plans, audit history, settings, or any list of service users) |
 
@@ -107,7 +107,7 @@ signer's name, snapshots the definition and renders the PDF once (server-side @r
 `pdf/check-submission-document.tsx`) into R2 `house-checks/{homeId}/{id}.pdf` (bytea fallback).
 `flagWhen` answers are "report to management" issues — highlighted, never notifications. No
 edit/delete of submissions. AUDITOR has no access (home-level, not service-user records).
-Managers review on `/checks`: an all-homes overview (`GET /house-checks/overview` — still to do,
+Managers (and key workers, minus template editing) review on `/checks`: an all-homes overview (`GET /house-checks/overview` — still to do,
 missed and flagged in the last `CHECK_OVERVIEW_DAYS`; pure core in `check-occurrence.ts`), a
 per-home week grid, and an on-screen view of each signed check (`/checks/submissions/:id`).
 

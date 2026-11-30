@@ -170,7 +170,7 @@ describe('saveFromWeek', () => {
     serviceMock.saveWeekAsTemplate.mockResolvedValueOnce({ ok: false, reason: 'not_found' });
     const res = mockRes();
     await controller.saveFromWeek(
-      { params: { weekPlanId: planWithEntries.id } } as unknown as Request,
+      { params: { id: planWithEntries.id } } as unknown as Request,
       res,
     );
     expect(res.statusCode).toBe(404);
@@ -180,7 +180,7 @@ describe('saveFromWeek', () => {
     serviceMock.saveWeekAsTemplate.mockResolvedValueOnce({ ok: true, value: templateWithEntries });
     const res = mockRes();
     await controller.saveFromWeek(
-      { params: { weekPlanId: planWithEntries.id } } as unknown as Request,
+      { params: { id: planWithEntries.id } } as unknown as Request,
       res,
     );
     expect(res.body).toEqual(templateWithEntries);

@@ -177,10 +177,12 @@ function ServiceUserRow({
         </Link>
       </TableCell>
       <TableCell className="text-muted-foreground">
-        {serviceUser.homeId ? (
+        {serviceUser.homeId && isManager ? (
           <Link to={`/homes/${serviceUser.homeId}`} className="hover:underline">
             {homeName ?? 'View home'}
           </Link>
+        ) : serviceUser.homeId ? (
+          (homeName ?? '—')
         ) : (
           '—'
         )}

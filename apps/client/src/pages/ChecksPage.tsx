@@ -33,14 +33,24 @@ import { currentWeekCommencing, shiftWeek } from '../lib/week';
 
 /**
  * House checks. Staff (mobile-first) see the checks that can be done at the home they're on
- * shift at and open the form; key workers (supervisory, no shift needed) pick any home; managers
- * (table) see each home's week — which checks were done, late or missed — and download the
+ * shift at and open the form; key workers (supervisory, no shift needed) pick any home and also
+ * get the managers' review below it; managers (table) see each home's week — which checks were done, late or missed — and download the
  * signed PDFs.
  */
 export default function ChecksPage() {
   const { user } = useAuth();
   if (user?.role === 'MANAGER') return <ManagerChecks />;
-  return <StaffChecks keyWorker={user?.role === 'KEY_WORKER'} />;
+  if (user?.role === 'KEY_WORKER') {
+    // Supervisory: complete checks at any home, and review every home's checks like a manager
+    // (without editing the check templates).
+    return (
+      <div className="flex flex-col gap-10">
+        <StaffChecks keyWorker />
+        <ManagerChecks reviewOnly />
+      </div>
+    );
+  }
+  return <StaffChecks keyWorker={false} />;
 }
 
 function formPath(o: Pick<CheckOccurrence, 'templateId' | 'dueDate'>, homeId: string) {
@@ -84,7 +94,7 @@ function StaffChecks({ keyWorker }: { keyWorker: boolean }) {
 
       {keyWorker && homes.data && homes.data.length > 0 && (
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="kw-check-home">Home</Label>
+          <Label htmlFor="kw-check-home">Complete checks at</Label>
           <Select
             id="kw-check-home"
             value={homeId ?? ''}
@@ -175,7 +185,7 @@ function StaffChecks({ keyWorker }: { keyWorker: boolean }) {
   );
 }
 
-function ManagerChecks() {
+function ManagerChecks({ reviewOnly = false }: { reviewOnly?: boolean }) {
   const homes = useQuery({ queryKey: ['homes', 'active'], queryFn: () => fetchHomes('active') });
   const [selectedHome, setSelectedHome] = useState('');
   const homeId = selectedHome || homes.data?.[0]?.id || '';
@@ -192,19 +202,25 @@ function ManagerChecks() {
     <section className="flex flex-col gap-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">House checks</h1>
+          {reviewOnly ? (
+            <h2 className="text-xl font-semibold tracking-tight">Review</h2>
+          ) : (
+            <h1 className="text-2xl font-semibold tracking-tight">House checks</h1>
+          )}
           <p className="text-sm text-muted-foreground">
             What's still to do, what was missed and what needs reporting — then each home's week,
             with the signed checks.
           </p>
         </div>
-        <Link
-          to="/checks/templates"
-          className="inline-flex h-9 items-center gap-1.5 rounded-md border border-input bg-background px-4 text-sm font-medium shadow-sm hover:bg-accent"
-        >
-          <Settings2 className="size-4" />
-          Manage checks
-        </Link>
+        {!reviewOnly && (
+          <Link
+            to="/checks/templates"
+            className="inline-flex h-9 items-center gap-1.5 rounded-md border border-input bg-background px-4 text-sm font-medium shadow-sm hover:bg-accent"
+          >
+            <Settings2 className="size-4" />
+            Manage checks
+          </Link>
+        )}
       </div>
 
       <ChecksOverview

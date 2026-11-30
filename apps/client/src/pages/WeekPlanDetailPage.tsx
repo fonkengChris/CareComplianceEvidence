@@ -54,11 +54,12 @@ export default function WeekPlanDetailPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const isManager = user?.role === 'MANAGER';
-  // STAFF and MANAGER can record what happened; AUDITOR is read-only.
-  const canRecord = user?.role === 'MANAGER' || user?.role === 'STAFF';
-  // Reporting mirrors the weekly summary: managers and auditors, never staff.
-  const canExport = user?.role === 'MANAGER' || user?.role === 'AUDITOR';
+  // Planning (edit lines, save as template, duplicate): managers and key workers.
+  const canPlan = user?.role === 'MANAGER' || user?.role === 'KEY_WORKER';
+  // STAFF, KEY_WORKER and MANAGER can record what happened; AUDITOR is read-only.
+  const canRecord = user?.role !== 'AUDITOR';
+  // Reports: managers, auditors and key workers, never staff.
+  const canExport = user?.role !== 'STAFF';
 
   const plan = useQuery({
     queryKey: ['week-plans', id],
@@ -160,7 +161,7 @@ export default function WeekPlanDetailPage() {
               Record time
             </Link>
           )}
-          {isManager && (
+          {canPlan && (
             <Link
               to={`/week-plans/${plan.data.id}/edit`}
               className={buttonVariants({ variant: 'outline' })}
@@ -219,7 +220,7 @@ export default function WeekPlanDetailPage() {
                       <Select
                         aria-label={`${DAY_LABELS[day]} activity`}
                         value={row.activityTypeId}
-                        disabled={!isManager}
+                        disabled={!canPlan}
                         onChange={(e) => updateRow(row.key, { activityTypeId: e.target.value })}
                         className="min-w-44"
                       >
@@ -236,7 +237,7 @@ export default function WeekPlanDetailPage() {
                       <Input
                         type="text"
                         value={row.description}
-                        disabled={!isManager}
+                        disabled={!canPlan}
                         onChange={(e) => updateRow(row.key, { description: e.target.value })}
                       />
                     </div>
@@ -246,12 +247,12 @@ export default function WeekPlanDetailPage() {
                         type="number"
                         min="0"
                         value={row.timeAllocated}
-                        disabled={!isManager}
+                        disabled={!canPlan}
                         onChange={(e) => updateRow(row.key, { timeAllocated: e.target.value })}
                         className="w-28"
                       />
                     </div>
-                    {isManager && (
+                    {canPlan && (
                       <Button
                         type="button"
                         variant="ghost"
@@ -263,7 +264,7 @@ export default function WeekPlanDetailPage() {
                     )}
                   </div>
                 ))}
-                {isManager && (
+                {canPlan && (
                   <Button
                     type="button"
                     variant="outline"
@@ -281,7 +282,7 @@ export default function WeekPlanDetailPage() {
         })}
       </div>
 
-      {isManager && (
+      {canPlan && (
         <Card>
           <CardContent className="flex flex-col gap-4 py-6">
             <div className="flex flex-wrap gap-2">

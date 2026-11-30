@@ -184,11 +184,19 @@ describe('ChecksPage (staff)', () => {
   it('lets a key worker pick any home without a shift', async () => {
     mockRoutes('KEY_WORKER', { onShift: false });
     renderPage();
-    expect(await screen.findByText('Daily Checks')).toBeDefined();
-    expect(screen.getByLabelText('Home')).toBeDefined();
+    expect(await screen.findByText('Sharps Box Check')).toBeDefined();
+    expect(screen.getByLabelText('Complete checks at')).toBeDefined();
     expect(screen.queryByText(/Start a shift at your home/)).toBeNull();
     const start = screen.getByRole('link', { name: 'Start' });
     expect(start.getAttribute('href')).toBe(`/checks/${TEMPLATE}/${HOME}/2026-11-24`);
+  });
+
+  it("gives a key worker the managers' review of every home, without template editing", async () => {
+    mockRoutes('KEY_WORKER', { onShift: false });
+    renderPage();
+    expect(await screen.findByText('All homes')).toBeDefined();
+    expect(await screen.findByText(/Room Checks · Tue,? 17 Nov/)).toBeDefined();
+    expect(screen.queryByRole('link', { name: /Manage checks/ })).toBeNull();
   });
 });
 

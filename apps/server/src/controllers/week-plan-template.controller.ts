@@ -46,9 +46,9 @@ export async function generate(req: Request, res: Response): Promise<void> {
   res.status(201).json(result.value);
 }
 
-/** POST /from-week/:weekPlanId — snapshot an existing week plan into its template. */
+/** POST /from-week/:id — snapshot an existing week plan into its template. */
 export async function saveFromWeek(req: Request, res: Response): Promise<void> {
-  const result = await templateService.saveWeekAsTemplate(String(req.params.weekPlanId));
+  const result = await templateService.saveWeekAsTemplate(String(req.params.id));
   if (!result.ok) {
     res.status(404).json({ error: 'Week plan not found' });
     return;

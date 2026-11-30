@@ -37,6 +37,8 @@ export default function ServiceUserDetailPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const isManager = user?.role === 'MANAGER';
+  // Weekly planning (template, new/generated weeks): managers and key workers.
+  const canPlan = isManager || user?.role === 'KEY_WORKER';
   const [staffToAdd, setStaffToAdd] = useState('');
   const [endsOn, setEndsOn] = useState(() => dateInDays(ASSIGNMENT_DEFAULT_DAYS));
   const [generateWeek, setGenerateWeek] = useState('');
@@ -172,10 +174,12 @@ export default function ServiceUserDetailPage() {
           <dd className="text-sm">{data.contractedHours}</dd>
           <dt className="text-sm text-muted-foreground">Home</dt>
           <dd className="text-sm">
-            {data.homeId ? (
+            {data.homeId && isManager ? (
               <Link to={`/homes/${data.homeId}`} className="text-primary hover:underline">
                 {homes.data?.find((h) => h.id === data.homeId)?.name ?? 'View home'}
               </Link>
+            ) : data.homeId ? (
+              (homes.data?.find((h) => h.id === data.homeId)?.name ?? '—')
             ) : (
               '—'
             )}
@@ -186,7 +190,7 @@ export default function ServiceUserDetailPage() {
       <Card>
         <CardHeader className="flex-row items-center justify-between space-y-0">
           <CardTitle>Week plans</CardTitle>
-          {isManager && (
+          {canPlan && (
             <div className="flex gap-2">
               <Link
                 to={`/service-users/${data.id}/template`}
@@ -206,7 +210,7 @@ export default function ServiceUserDetailPage() {
           )}
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
-          {isManager && (
+          {canPlan && (
             <div className="flex flex-col gap-2 rounded-lg border border-border bg-muted/40 p-4">
               <p className="text-sm font-medium">Generate a week from the template</p>
               {generate.isError && (

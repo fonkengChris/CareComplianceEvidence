@@ -178,6 +178,21 @@ describe('STAFF cannot reach manager/auditor-only routes', () => {
     ).toBe(403);
     expect(await request('PUT', '/api/compliance-settings', { token, body: {} })).toBe(403);
   });
+
+  it('403s on weekly planning (key workers and managers plan; staff only record)', async () => {
+    const token = await tokenFor('STAFF');
+    expect(await request('POST', '/api/week-plans', { token, body: {} })).toBe(403);
+    expect(await request('PUT', `/api/week-plans/${PLAN}/day-entries`, { token, body: {} })).toBe(
+      403,
+    );
+    expect(await request('GET', `/api/week-plan-templates/${SERVICE_USER}`, { token })).toBe(403);
+    expect(
+      await request('POST', `/api/week-plan-templates/${SERVICE_USER}/generate`, {
+        token,
+        body: {},
+      }),
+    ).toBe(403);
+  });
 });
 
 describe('shift routes are role-scoped', () => {
@@ -240,7 +255,7 @@ describe('house-check routes are role-scoped', () => {
     ).toBe(403);
   });
 
-  it('lets only MANAGER edit templates or view the week grid', async () => {
+  it('lets only MANAGER edit check templates', async () => {
     for (const role of ['STAFF', 'KEY_WORKER'] as const) {
       const token = await tokenFor(role);
       expect(await request('POST', '/api/house-checks/templates', { token, body: {} })).toBe(403);
@@ -253,11 +268,15 @@ describe('house-check routes are role-scoped', () => {
           body: {},
         }),
       ).toBe(403);
-      expect(await request('GET', `/api/house-checks/homes/${SERVICE_USER}/week`, { token })).toBe(
-        403,
-      );
-      expect(await request('GET', '/api/house-checks/overview', { token })).toBe(403);
     }
+  });
+
+  it('keeps the checks overview and week grid from STAFF', async () => {
+    const token = await tokenFor('STAFF');
+    expect(await request('GET', `/api/house-checks/homes/${SERVICE_USER}/week`, { token })).toBe(
+      403,
+    );
+    expect(await request('GET', '/api/house-checks/overview', { token })).toBe(403);
   });
 
   it('401s without a token', async () => {

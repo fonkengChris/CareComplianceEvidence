@@ -48,36 +48,13 @@ export default function App() {
           </Route>
           {/* Read-only manager views: audit history (Phase 9), service users, homes and week
               plans. The server enforces the same roles. */}
-          <Route element={<ProtectedRoute roles={['MANAGER']} />}>
-            <Route path="/audit" element={<AuditHistoryPage />} />
+          {/* Weekly planning: managers and key workers (supervisory). The server enforces the
+              same roles, and keeps key workers to the recent-weeks window. */}
+          <Route element={<ProtectedRoute roles={['MANAGER', 'KEY_WORKER']} />}>
             <Route path="/service-users" element={<ServiceUsersPage />} />
             <Route path="/service-users/:id" element={<ServiceUserDetailPage />} />
-            <Route path="/homes" element={<HomesPage />} />
-            <Route path="/homes/:id" element={<HomeDetailPage />} />
-            <Route path="/shifts" element={<ShiftsPage />} />
-            <Route path="/checks/templates" element={<CheckTemplatesPage />} />
-            <Route path="/checks/templates/new" element={<CheckTemplateEditorPage />} />
-            <Route path="/checks/templates/:id" element={<CheckTemplateEditorPage />} />
             <Route path="/week-plans/:id" element={<WeekPlanDetailPage />} />
-          </Route>
-          {/* Staff recording (Phase 5): STAFF/KEY_WORKER (scoped to their group) and managers. */}
-          <Route element={<ProtectedRoute roles={['STAFF', 'KEY_WORKER', 'MANAGER']} />}>
-            <Route path="/week-plans/:id/record" element={<RecordWeekPage />} />
-            <Route path="/checks" element={<ChecksPage />} />
-            <Route path="/checks/:templateId/:homeId/:dueDate" element={<CheckFormPage />} />
-            <Route path="/checks/submissions/:id" element={<CheckSubmissionPage />} />
-          </Route>
-          {/* Service user / user management and planning writes are MANAGER-only
-              (server-enforced too). */}
-          <Route element={<ProtectedRoute roles={['MANAGER']} />}>
-            <Route path="/users" element={<UsersPage />} />
-            <Route path="/users/new" element={<UserFormPage />} />
-            <Route path="/users/:id/edit" element={<UserFormPage />} />
-            <Route path="/homes/new" element={<HomeFormPage />} />
-            <Route path="/homes/:id/edit" element={<HomeFormPage />} />
-            <Route path="/service-users/new" element={<ServiceUserFormPage />} />
-            <Route path="/service-users/:id/edit" element={<ServiceUserFormPage />} />
-            {/* Weekly planning is MANAGER-only (server-enforced too). */}
+            <Route path="/week-plans/:id/edit" element={<WeekPlanFormPage />} />
             <Route
               path="/service-users/:serviceUserId/week-plans/new"
               element={<WeekPlanFormPage />}
@@ -87,7 +64,32 @@ export default function App() {
               path="/service-users/:serviceUserId/template"
               element={<WeekPlanTemplatePage />}
             />
-            <Route path="/week-plans/:id/edit" element={<WeekPlanFormPage />} />
+          </Route>
+          <Route element={<ProtectedRoute roles={['MANAGER']} />}>
+            <Route path="/audit" element={<AuditHistoryPage />} />
+            <Route path="/homes" element={<HomesPage />} />
+            <Route path="/homes/:id" element={<HomeDetailPage />} />
+            <Route path="/shifts" element={<ShiftsPage />} />
+            <Route path="/checks/templates" element={<CheckTemplatesPage />} />
+            <Route path="/checks/templates/new" element={<CheckTemplateEditorPage />} />
+            <Route path="/checks/templates/:id" element={<CheckTemplateEditorPage />} />
+          </Route>
+          {/* Staff recording (Phase 5): STAFF/KEY_WORKER (scoped to their group) and managers. */}
+          <Route element={<ProtectedRoute roles={['STAFF', 'KEY_WORKER', 'MANAGER']} />}>
+            <Route path="/week-plans/:id/record" element={<RecordWeekPage />} />
+            <Route path="/checks" element={<ChecksPage />} />
+            <Route path="/checks/:templateId/:homeId/:dueDate" element={<CheckFormPage />} />
+            <Route path="/checks/submissions/:id" element={<CheckSubmissionPage />} />
+          </Route>
+          {/* Service user / user management writes are MANAGER-only (server-enforced too). */}
+          <Route element={<ProtectedRoute roles={['MANAGER']} />}>
+            <Route path="/users" element={<UsersPage />} />
+            <Route path="/users/new" element={<UserFormPage />} />
+            <Route path="/users/:id/edit" element={<UserFormPage />} />
+            <Route path="/homes/new" element={<HomeFormPage />} />
+            <Route path="/homes/:id/edit" element={<HomeFormPage />} />
+            <Route path="/service-users/new" element={<ServiceUserFormPage />} />
+            <Route path="/service-users/:id/edit" element={<ServiceUserFormPage />} />
           </Route>
           {/* Compliance thresholds (Phase 6) now live on the Reports page; keep the old
               path working as a redirect for bookmarks. */}

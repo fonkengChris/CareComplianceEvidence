@@ -9,7 +9,8 @@ import { requireAssignment } from '../middleware/require-assignment';
 /**
  * Week-plan routes. Reads are open to any authenticated role (STAFF are scoped to their
  * supervision group inside the controller). Planning writes (create, edit, bulk
- * day-entry replace, duplicate) are MANAGER-only. Recording writes (record a line, add an
+ * day-entry replace, duplicate) are for MANAGER and KEY_WORKER (supervisory) — a key worker
+ * only on plans inside the history window, via the same assignment guard. Recording writes (record a line, add an
  * ad-hoc line) are for STAFF/MANAGER and gated by the assignment guard. All enforced here
  * rather than just in the UI (CLAUDE.md). Roles are checked after requireAuth attaches
  * req.user.
@@ -19,7 +20,7 @@ export const weekPlanRouter = Router();
 // AUDITOR is excluded: auditors only read their approved reports
 // (`/:id/report`, scoped in the report controller).
 const canRead = requireRole('STAFF', 'KEY_WORKER', 'MANAGER');
-const canWrite = requireRole('MANAGER');
+const canWrite = requireRole('KEY_WORKER', 'MANAGER');
 const canRecord = requireRole('STAFF', 'KEY_WORKER', 'MANAGER');
 
 weekPlanRouter.get('/', requireAuth, canRead, weekPlanController.list);
@@ -34,10 +35,22 @@ weekPlanRouter.get(
   reportController.getWeekPlanReport,
 );
 weekPlanRouter.post('/', requireAuth, canWrite, weekPlanController.create);
-weekPlanRouter.put('/:id', requireAuth, canWrite, weekPlanController.update);
-// Planning: manager bulk-replaces the whole set of planned lines.
-weekPlanRouter.put('/:id/day-entries', requireAuth, canWrite, weekPlanController.replaceDayEntries);
-weekPlanRouter.post('/:id/duplicate', requireAuth, canWrite, weekPlanController.duplicate);
+weekPlanRouter.put('/:id', requireAuth, canWrite, requireAssignment, weekPlanController.update);
+// Planning: a manager or key worker bulk-replaces the whole set of planned lines.
+weekPlanRouter.put(
+  '/:id/day-entries',
+  requireAuth,
+  canWrite,
+  requireAssignment,
+  weekPlanController.replaceDayEntries,
+);
+weekPlanRouter.post(
+  '/:id/duplicate',
+  requireAuth,
+  canWrite,
+  requireAssignment,
+  weekPlanController.duplicate,
+);
 // Recording (Phase 5): staff (assigned) or managers record what happened.
 weekPlanRouter.patch(
   '/:id/day-entries/:entryId/record',

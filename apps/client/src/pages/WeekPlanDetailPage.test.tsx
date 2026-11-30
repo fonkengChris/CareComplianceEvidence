@@ -171,7 +171,15 @@ describe('WeekPlanDetailPage', () => {
     await waitFor(() => expect(duplicateCount).toBe(1));
   });
 
-  it('hides all write controls from a non-manager', async () => {
+  it('lets a key worker plan the week (supervisory)', async () => {
+    mockApi('KEY_WORKER');
+    renderPlanner();
+    fireEvent.click(await screen.findByRole('button', { name: 'Save plan' }));
+    await waitFor(() => expect(putCount).toBe(1));
+    expect(screen.getAllByRole('button', { name: 'Add line' }).length).toBeGreaterThan(0);
+  });
+
+  it('hides all write controls from a non-planner', async () => {
     mockApi('AUDITOR');
     renderPlanner();
     // Wait for the plan to render, then assert no manager actions are present.
