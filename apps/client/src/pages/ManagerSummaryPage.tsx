@@ -6,6 +6,7 @@ import { Link } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import ComplianceBadge from '../components/ComplianceBadge';
 import ComplianceRing from '../components/ComplianceRing';
+import CoveragePie, { CoverageLegend } from '../components/CoveragePie';
 import ExportReportButton from '../components/ExportReportButton';
 import { WorkDeviceSetupCard } from '../components/WorkDeviceSetupCard';
 import { Button, buttonVariants } from '../components/ui/button';
@@ -222,7 +223,9 @@ function SummaryCard({
     <Card className="flex flex-col">
       <CardContent className="flex flex-1 flex-col gap-4 p-5 pt-5">
         <div className="flex items-start gap-4">
-          {hasPlan ? (
+          {hasPlan && row.coverage ? (
+            <CoveragePie coverage={row.coverage} />
+          ) : hasPlan ? (
             <ComplianceRing status={compliance.status} deliveryPct={compliance.deliveryPct} />
           ) : (
             <div className="grid size-28 place-items-center rounded-full border-2 border-dashed border-border text-2xl text-muted-foreground">
@@ -259,6 +262,7 @@ function SummaryCard({
                   />
                   <Metric label="Delivery" value={`${compliance.deliveryPct}%`} />
                 </dl>
+                {row.coverage && <CoverageLegend coverage={row.coverage} />}
               </div>
             ) : (
               <p className="mt-2 text-sm text-muted-foreground">

@@ -92,3 +92,49 @@ describe('ServiceUserFormPage (create)', () => {
     await waitFor(() => expect(postCount).toBe(1));
   });
 });
+
+describe('ServiceUserFormPage (edit)', () => {
+  it('shows the Active toggle seeded from the record and sends active:false when unticked', async () => {
+    let putBody: Record<string, unknown> | null = null;
+    installApiMock(async (url, init) => {
+      if (url === `/api/service-users/${created.id}` && init.method === 'PUT') {
+        putBody = JSON.parse(String(init.body));
+        return new Response(JSON.stringify({ ...created, active: false }), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        });
+      }
+      if (url === `/api/service-users/${created.id}`) {
+        return new Response(JSON.stringify({ ...created, homeId: null }), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        });
+      }
+      if (url.startsWith('/api/homes')) {
+        return new Response('[]', { status: 200, headers: { 'content-type': 'application/json' } });
+      }
+      return new Response(null, { status: 404 });
+    });
+
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={client}>
+        <MemoryRouter initialEntries={[`/service-users/${created.id}/edit`]}>
+          <Routes>
+            <Route path="/service-users/:id/edit" element={<ServiceUserFormPage />} />
+            <Route path="/service-users/:id" element={<div>Detail Page</div>} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    const toggle = (await screen.findByLabelText('Active')) as HTMLInputElement;
+    await waitFor(() => expect(toggle.checked).toBe(true));
+    fireEvent.click(toggle);
+    fireEvent.submit(screen.getByRole('form', { name: 'Edit service user' }));
+
+    expect(await screen.findByText('Detail Page')).toBeDefined();
+    expect(putBody).not.toBeNull();
+    expect(putBody!.active).toBe(false);
+  });
+});

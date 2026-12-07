@@ -41,6 +41,8 @@
 
   /* Supporting surfaces used by the app shell + compliance rings. */
   --ring-track: #e7ede4;
+  /* Coverage pie: recorded-but-not-completed slice (orange, distinct from compliance amber). */
+  --coverage-partial: #e07a1f;
   --sidebar: #173327;
   --sidebar-foreground: #c6d8cd;
   --sidebar-muted: #83a392;
@@ -82,6 +84,7 @@
   --warning: #e4b85a;
 
   --ring-track: #1e2c24;
+  --coverage-partial: #f39a4c;
   --sidebar: #0c1712;
   --sidebar-foreground: #c6d8cd;
   --sidebar-muted: #6e9182;

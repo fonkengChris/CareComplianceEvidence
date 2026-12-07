@@ -33,6 +33,22 @@ export const dailyDeliveredMinutesSchema = z.object({
 });
 
 /**
+ * How a service user's planned week splits into three coverage slices, in MINUTES, for the
+ * dashboard pie (backend-owned; the client only draws it):
+ * - `coveredMinutes` — recorded as completed (time spent on COMPLETED / PARTIALLY_COMPLETED lines)
+ * - `notCompletedMinutes` — recorded but not completed (refused, missed, cancelled, other, and the
+ *   unspent remainder of a partially completed line)
+ * - `unrecordedMinutes` — planned but no outcome recorded yet
+ * `coveredPct` is covered ÷ the sum of all three (0 when nothing is planned or recorded).
+ */
+export const weekCoverageSchema = z.object({
+  coveredMinutes: z.number().int().min(0),
+  notCompletedMinutes: z.number().int().min(0),
+  unrecordedMinutes: z.number().int().min(0),
+  coveredPct: z.number().int().min(0).max(100),
+});
+
+/**
  * One row of the manager weekly summary: an active service user and, for the selected
  * week, their plan status at a glance. `weekPlanId`/`compliance` are null when no plan
  * exists for that week (nothing to drill into yet). `missed`/`refused` count day-entry
@@ -45,6 +61,8 @@ export const weeklySummaryRowSchema = z.object({
   weekPlanId: z.string().uuid().nullable(),
   notes: z.string().nullable(),
   compliance: weekComplianceSchema.nullable(),
+  /** Null when there is no plan for the week. */
+  coverage: weekCoverageSchema.nullable(),
   missedCount: z.number().int().min(0),
   refusedCount: z.number().int().min(0),
   reviewHintCount: z.number().int().min(0),
@@ -65,5 +83,6 @@ export const weeklySummarySchema = z.object({
 
 export type ActivityBreakdownItem = z.infer<typeof activityBreakdownItemSchema>;
 export type DailyDeliveredMinutes = z.infer<typeof dailyDeliveredMinutesSchema>;
+export type WeekCoverage = z.infer<typeof weekCoverageSchema>;
 export type WeeklySummaryRow = z.infer<typeof weeklySummaryRowSchema>;
 export type WeeklySummary = z.infer<typeof weeklySummarySchema>;

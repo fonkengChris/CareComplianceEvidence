@@ -1,6 +1,10 @@
 import type { ComplianceSettings, ServiceUser } from '@care/shared';
 import { describe, expect, it } from 'bun:test';
-import { buildWeeklySummaryRow, currentWeekCommencing } from './summary.service';
+import {
+  buildWeeklySummaryRow,
+  computeWeekCoverage,
+  currentWeekCommencing,
+} from './summary.service';
 
 /**
  * Pure tests — no DB (matching the service-test convention). They pin the aggregation the
@@ -38,6 +42,7 @@ describe('buildWeeklySummaryRow', () => {
     expect(row.weekPlanId).toBeNull();
     expect(row.notes).toBeNull();
     expect(row.compliance).toBeNull();
+    expect(row.coverage).toBeNull();
     expect(row.missedCount).toBe(0);
     expect(row.refusedCount).toBe(0);
     expect(row.reviewHintCount).toBe(0);
@@ -51,9 +56,27 @@ describe('buildWeeklySummaryRow', () => {
       { id: 'plan-1', notes: 'Busy week.' },
       [
         { day: 'MON', activityTypeId: 'act-1', timeSpent: 60, outcome: 'COMPLETED', comment: null },
-        { day: 'MON', activityTypeId: 'act-1', timeSpent: 30, outcome: 'MISSED', comment: 'client missed it' },
-        { day: 'WED', activityTypeId: 'act-2', timeSpent: null, outcome: 'REFUSED', comment: 'refused today' },
-        { day: 'FRI', activityTypeId: null, timeSpent: 15, outcome: 'COMPLETED', comment: 'went well' },
+        {
+          day: 'MON',
+          activityTypeId: 'act-1',
+          timeSpent: 30,
+          outcome: 'MISSED',
+          comment: 'client missed it',
+        },
+        {
+          day: 'WED',
+          activityTypeId: 'act-2',
+          timeSpent: null,
+          outcome: 'REFUSED',
+          comment: 'refused today',
+        },
+        {
+          day: 'FRI',
+          activityTypeId: null,
+          timeSpent: 15,
+          outcome: 'COMPLETED',
+          comment: 'went well',
+        },
       ],
       activityNames,
       settings,
@@ -88,8 +111,88 @@ describe('buildWeeklySummaryRow', () => {
       settings,
     );
     expect(row.activityBreakdown).toEqual([
-      { activityTypeId: 'gone', activityName: 'Unknown activity', entryCount: 1, deliveredMinutes: 20 },
+      {
+        activityTypeId: 'gone',
+        activityName: 'Unknown activity',
+        entryCount: 1,
+        deliveredMinutes: 20,
+      },
     ]);
+  });
+});
+
+describe('computeWeekCoverage', () => {
+  it('splits planned minutes into covered / recorded-not-completed / unrecorded', () => {
+    const coverage = computeWeekCoverage([
+      // Completed: time spent counts as covered.
+      {
+        day: 'MON',
+        activityTypeId: 'act-1',
+        timeAllocated: 60,
+        timeSpent: 60,
+        outcome: 'COMPLETED',
+        comment: null,
+      },
+      // Completed with no time entered: the allocation counts as covered.
+      {
+        day: 'MON',
+        activityTypeId: 'act-1',
+        timeAllocated: 30,
+        timeSpent: null,
+        outcome: 'COMPLETED',
+        comment: null,
+      },
+      // Partial: 20 spent covered, the 40 unspent is recorded-not-completed.
+      {
+        day: 'TUE',
+        activityTypeId: 'act-2',
+        timeAllocated: 60,
+        timeSpent: 20,
+        outcome: 'PARTIALLY_COMPLETED',
+        comment: null,
+      },
+      // Refused / cancelled: whole allocation is recorded-not-completed.
+      {
+        day: 'WED',
+        activityTypeId: 'act-2',
+        timeAllocated: 45,
+        timeSpent: null,
+        outcome: 'REFUSED',
+        comment: null,
+      },
+      {
+        day: 'THU',
+        activityTypeId: 'act-2',
+        timeAllocated: 15,
+        timeSpent: 0,
+        outcome: 'CANCELLED',
+        comment: null,
+      },
+      // No outcome: unrecorded, even with a keyword comment (outcome is authoritative).
+      {
+        day: 'FRI',
+        activityTypeId: 'act-1',
+        timeAllocated: 90,
+        timeSpent: null,
+        outcome: null,
+        comment: 'missed?',
+      },
+    ]);
+    expect(coverage).toEqual({
+      coveredMinutes: 110,
+      notCompletedMinutes: 100,
+      unrecordedMinutes: 90,
+      coveredPct: 37,
+    });
+  });
+
+  it('is all zero for an empty week', () => {
+    expect(computeWeekCoverage([])).toEqual({
+      coveredMinutes: 0,
+      notCompletedMinutes: 0,
+      unrecordedMinutes: 0,
+      coveredPct: 0,
+    });
   });
 });
 

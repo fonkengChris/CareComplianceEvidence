@@ -50,6 +50,7 @@ export default function ServiceUserFormPage() {
         name: existing.data.name,
         contractedHours: existing.data.contractedHours,
         homeId: existing.data.homeId,
+        active: existing.data.active,
       });
     }
   }, [existing.data, reset]);
@@ -121,10 +122,7 @@ export default function ServiceUserFormPage() {
 
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="homeId">Home</Label>
-              <Select
-                id="homeId"
-                {...register('homeId', { setValueAs: (v) => (v ? v : null) })}
-              >
+              <Select id="homeId" {...register('homeId', { setValueAs: (v) => (v ? v : null) })}>
                 <option value="">— None —</option>
                 {homes.data?.map((home) => (
                   <option key={home.id} value={home.id}>
@@ -133,6 +131,18 @@ export default function ServiceUserFormPage() {
                 ))}
               </Select>
             </div>
+
+            {/* Status: inactive service users are hidden from staff/active lists (soft delete). */}
+            {isEdit && (
+              <label className="flex items-center gap-2 text-sm font-medium">
+                <input
+                  type="checkbox"
+                  className="size-4 rounded border-input"
+                  {...register('active')}
+                />
+                Active
+              </label>
+            )}
 
             <div className="flex gap-2 pt-1">
               <Button type="submit" disabled={isSubmitting || mutation.isPending}>

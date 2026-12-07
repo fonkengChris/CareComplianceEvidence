@@ -6,6 +6,7 @@ import {
   type ServiceUser,
   type Weekday,
   type WeeklySummary,
+  type WeekCoverage,
   type WeeklySummaryRow,
   detectReviewHint,
 } from '@care/shared';
@@ -33,6 +34,8 @@ type SummaryEntry = {
   timeSpent: number | null;
   outcome: Outcome | null;
   comment: string | null;
+  /** Planned minutes — optional so callers that only report delivery can omit it. */
+  timeAllocated?: number | null;
 };
 
 /** Label for lines that were planned but never had an activity assigned. */
@@ -41,6 +44,47 @@ const UNASSIGNED = 'Unassigned';
 /** A fresh Mon–Sun tally, all zero — the starting point for a row's per-day delivered minutes. */
 function emptyDailyMinutes(): DailyDeliveredMinutes {
   return { MON: 0, TUE: 0, WED: 0, THU: 0, FRI: 0, SAT: 0, SUN: 0 };
+}
+
+/**
+ * Split a week's lines into covered / recorded-but-not-completed / unrecorded minutes for the
+ * dashboard coverage pie. `outcome` is the authoritative signal (CLAUDE.md) — a line with no
+ * outcome is unrecorded regardless of its comment. Each line is weighted by its planned time,
+ * falling back to time spent when nothing was allocated:
+ * - COMPLETED → covered (time spent, or the allocation if no time was entered)
+ * - PARTIALLY_COMPLETED → time spent is covered; the unspent allocation is not completed
+ * - any other outcome → not completed
+ * - no outcome → unrecorded
+ */
+export function computeWeekCoverage(entries: readonly SummaryEntry[]): WeekCoverage {
+  let coveredMinutes = 0;
+  let notCompletedMinutes = 0;
+  let unrecordedMinutes = 0;
+
+  for (const e of entries) {
+    const allocated = e.timeAllocated ?? 0;
+    const spent = e.timeSpent ?? 0;
+    const planned = Math.max(allocated, spent);
+
+    if (e.outcome === null) {
+      unrecordedMinutes += planned;
+    } else if (e.outcome === 'COMPLETED') {
+      coveredMinutes += e.timeSpent ?? allocated;
+    } else if (e.outcome === 'PARTIALLY_COMPLETED') {
+      coveredMinutes += spent;
+      notCompletedMinutes += Math.max(allocated - spent, 0);
+    } else {
+      notCompletedMinutes += planned;
+    }
+  }
+
+  const total = coveredMinutes + notCompletedMinutes + unrecordedMinutes;
+  return {
+    coveredMinutes,
+    notCompletedMinutes,
+    unrecordedMinutes,
+    coveredPct: total > 0 ? Math.round((coveredMinutes / total) * 100) : 0,
+  };
 }
 
 /**
@@ -75,6 +119,7 @@ export function buildWeeklySummaryRow(
       weekPlanId: null,
       notes: null,
       compliance: null,
+      coverage: null,
       missedCount: 0,
       refusedCount: 0,
       reviewHintCount: 0,
@@ -122,6 +167,7 @@ export function buildWeeklySummaryRow(
     weekPlanId: plan.id,
     notes: plan.notes,
     compliance: computeWeekCompliance(entries, serviceUser.contractedHours, settings),
+    coverage: computeWeekCoverage(entries),
     missedCount,
     refusedCount,
     reviewHintCount,
@@ -152,9 +198,7 @@ export async function getWeeklySummary(weekCommencing: string): Promise<WeeklySu
     .select()
     .from(weekPlans)
     .where(eq(weekPlans.weekCommencing, weekCommencing));
-  const planByServiceUser = new Map<string, WeekPlanRow>(
-    planRows.map((p) => [p.serviceUserId, p]),
-  );
+  const planByServiceUser = new Map<string, WeekPlanRow>(planRows.map((p) => [p.serviceUserId, p]));
 
   const planIds = planRows.map((p) => p.id);
   const entryRows: DayEntryRow[] = planIds.length

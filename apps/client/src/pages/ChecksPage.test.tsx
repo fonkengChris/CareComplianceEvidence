@@ -131,9 +131,10 @@ function mockRoutes(role: Role, { onShift = true }: { onShift?: boolean } = {}) 
                 ...due[1],
                 templateId: TEMPLATE,
                 templateName: 'Daily Checks',
-                dueDate: weekCommencing.replace(/\d\d$/, (d) =>
-                  String(Number(d) + 1).padStart(2, '0'),
-                ),
+                // Real date arithmetic: bumping the day digits broke at month ends (11-31).
+                dueDate: new Date(Date.parse(`${weekCommencing}T00:00:00Z`) + 86_400_000)
+                  .toISOString()
+                  .slice(0, 10),
                 status: 'LATE',
                 issueCount: 2,
               },
