@@ -6,6 +6,10 @@ services:
     name: care-tracker
     runtime: docker
     dockerfilePath: ./Dockerfile
+    # GDPR: keep processing in the EU, next to the Neon (London) DB and EU-jurisdiction R2 bucket.
+    # Render's default is Oregon (US). Region can't be changed on an existing service —
+    # changing this means creating a new service and moving the env vars + custom domain over.
+    region: frankfurt
     plan: free
     healthCheckPath: /health
     # NOTE: Render's free plan silently ignores `preDeployCommand`, so migrations are
