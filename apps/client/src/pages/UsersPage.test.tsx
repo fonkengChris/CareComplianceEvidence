@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { AuthProvider } from '../auth/AuthContext';
 import { setAccessToken } from '../lib/api';
@@ -95,9 +95,10 @@ describe('UsersPage', () => {
     renderPage();
     expect(await screen.findByText('Morgan Manager')).toBeDefined();
     expect(screen.getByText('manager@example.com')).toBeDefined();
-    expect(screen.getByText('Active')).toBeDefined();
-    expect(screen.getByText('Sam Staff')).toBeDefined();
-    expect(screen.getByText('Inactive')).toBeDefined();
+    const table = within(screen.getByRole('table'));
+    expect(table.getByText('Active')).toBeDefined();
+    expect(table.getByText('Sam Staff')).toBeDefined();
+    expect(table.getByText('Inactive')).toBeDefined();
   });
 
   it('shows an Add new user action', async () => {
@@ -134,5 +135,30 @@ describe('UsersPage', () => {
     renderPage();
     await screen.findByRole('button', { name: 'Delete Sam Staff' });
     expect(screen.queryByRole('button', { name: 'Delete Morgan Manager' })).toBeNull();
+  });
+
+  it('searches by name or email', async () => {
+    renderPage();
+    await screen.findByText('Sam Staff');
+    const search = screen.getByRole('searchbox', { name: 'Search users' });
+    fireEvent.change(search, { target: { value: 'MANAGER@' } });
+    expect(screen.getByText('Morgan Manager')).toBeDefined();
+    expect(screen.queryByText('Sam Staff')).toBeNull();
+    fireEvent.change(search, { target: { value: 'sam' } });
+    expect(screen.getByText('Sam Staff')).toBeDefined();
+    expect(screen.queryByText('Morgan Manager')).toBeNull();
+  });
+
+  it('filters by role and status, and clears filters', async () => {
+    renderPage();
+    await screen.findByText('Sam Staff');
+    fireEvent.change(screen.getByLabelText('Filter by role'), { target: { value: 'STAFF' } });
+    expect(screen.getByText('Sam Staff')).toBeDefined();
+    expect(screen.queryByText('Morgan Manager')).toBeNull();
+    fireEvent.change(screen.getByLabelText('Filter by status'), { target: { value: 'active' } });
+    expect(screen.getByText('No users match these filters.')).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
+    expect(screen.getByText('Sam Staff')).toBeDefined();
+    expect(screen.getByText('Morgan Manager')).toBeDefined();
   });
 });
