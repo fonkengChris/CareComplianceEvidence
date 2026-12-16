@@ -43,6 +43,9 @@
   --ring-track: #e7ede4;
   /* Coverage pie: recorded-but-not-completed slice (orange, distinct from compliance amber). */
   --coverage-partial: #e07a1f;
+  /* Staff performance trend: records (blue) vs checks (orange) — CVD-validated pair. */
+  --series-records: #2a6fb5;
+  --series-checks: #d9731a;
   --sidebar: #173327;
   --sidebar-foreground: #c6d8cd;
   --sidebar-muted: #83a392;
@@ -85,6 +88,8 @@
 
   --ring-track: #1e2c24;
   --coverage-partial: #f39a4c;
+  --series-records: #5b97d6;
+  --series-checks: #cc7426;
   --sidebar: #0c1712;
   --sidebar-foreground: #c6d8cd;
   --sidebar-muted: #6e9182;

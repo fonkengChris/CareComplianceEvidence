@@ -298,3 +298,13 @@ describe('unauthenticated requests are rejected', () => {
     expect(await request('GET', `/api/homes/${SERVICE_USER}/displays`)).toBe(401);
   });
 });
+
+describe('staff performance metrics are MANAGER-only', () => {
+  it('401s anonymous and 403s every other role', async () => {
+    const path = '/api/staff-performance?from=2026-11-01&to=2026-11-30';
+    expect(await request('GET', path)).toBe(401);
+    for (const role of ['STAFF', 'KEY_WORKER', 'AUDITOR'] as const) {
+      expect(await request('GET', path, { token: await tokenFor(role) })).toBe(403);
+    }
+  });
+});

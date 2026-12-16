@@ -1,4 +1,5 @@
 import {
+  ChartLine,
   ClipboardCheck,
   Clock,
   ClipboardList,
@@ -54,6 +55,7 @@ function navItems(role: string | undefined): NavItem[] {
     items.push({ to: '/homes', label: 'Homes', icon: Home });
     items.push({ to: '/shifts', label: 'Shifts', icon: Clock });
     items.push({ to: '/users', label: 'Users', icon: ClipboardList });
+    items.push({ to: '/staff-performance', label: 'Performance', icon: ChartLine });
     items.push({ to: '/reports', label: 'Reports', icon: FileText });
     items.push({ to: '/audit', label: 'Audit', icon: ScrollText });
   }

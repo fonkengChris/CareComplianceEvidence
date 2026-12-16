@@ -111,6 +111,14 @@ Managers (and key workers, minus template editing) review on `/checks`: an all-h
 missed and flagged in the last `CHECK_OVERVIEW_DAYS`; pure core in `check-occurrence.ts`), a
 per-home week grid, and an on-screen view of each signed check (`/checks/submissions/:id`).
 
+**Staff performance** (`/staff-performance`, `GET /api/staff-performance?from&to[&homeId]`, MANAGER
+only): no rota, so responsibility is derived — a staff member is accountable for a home on every
+London date their shift there covered. Records % = planned lines (activity or outcome set) of
+service users whose *current* `homeId` is that home, recorded = `outcome` set; checks % = closed
+occurrences due there (still-open ones skipped), done = submitted by anyone. Shared home-days
+credit every staff member on shift. Only finished days (≤ yesterday) count. Pure core in
+`services/staff-performance.ts`; weekly trend chart in `StaffTrendChart.tsx`.
+
 **Reads of resident records are audited.** Every successful open of a week plan, evidence photo,
 week report or period report writes a `VIEW` audit row (`recordView`, entityType SERVICE_USER,
 field = WEEK_PLAN/PHOTO/WEEK_REPORT/PERIOD_REPORT) for every role. Managers see them under "Access

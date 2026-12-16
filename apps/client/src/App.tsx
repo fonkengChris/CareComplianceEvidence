@@ -21,6 +21,7 @@ import ServiceUserFormPage from './pages/ServiceUserFormPage';
 import ServiceUsersPage from './pages/ServiceUsersPage';
 import ShiftsPage from './pages/ShiftsPage';
 import UserFormPage from './pages/UserFormPage';
+import StaffPerformancePage from './pages/StaffPerformancePage';
 import UsersPage from './pages/UsersPage';
 import WeekPlanDetailPage from './pages/WeekPlanDetailPage';
 import WeekPlanFormPage from './pages/WeekPlanFormPage';
@@ -70,6 +71,7 @@ export default function App() {
             <Route path="/homes" element={<HomesPage />} />
             <Route path="/homes/:id" element={<HomeDetailPage />} />
             <Route path="/shifts" element={<ShiftsPage />} />
+            <Route path="/staff-performance" element={<StaffPerformancePage />} />
             <Route path="/checks/templates" element={<CheckTemplatesPage />} />
             <Route path="/checks/templates/new" element={<CheckTemplateEditorPage />} />
             <Route path="/checks/templates/:id" element={<CheckTemplateEditorPage />} />

@@ -26,3 +26,4 @@ export * from './summary';
 export * from './report';
 export * from './ai';
 export * from './house-check';
+export * from './staff-performance';
