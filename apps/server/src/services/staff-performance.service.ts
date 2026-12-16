@@ -54,7 +54,12 @@ export async function getStaffPerformance(
     .where(
       and(
         lte(shiftSessions.startedAt, upper),
-        gte(sql`coalesce(${shiftSessions.endedAt}, ${shiftSessions.expiresAt})`, lower),
+        // A raw sql`` expression has no column to serialise through, and drizzle's postgres-js
+        // driver passes timestamp params through untouched — so send an ISO string, not a Date.
+        gte(
+          sql`coalesce(${shiftSessions.endedAt}, ${shiftSessions.expiresAt})`,
+          lower.toISOString(),
+        ),
         homeId ? eq(shiftSessions.homeId, homeId) : undefined,
       ),
     );
