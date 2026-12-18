@@ -4,9 +4,10 @@ import * as serviceUserController from '../controllers/service-user.controller';
 import { requireAuth, requireRole } from '../middleware/auth';
 
 /**
- * Service-user routes. Reads are open to STAFF/KEY_WORKER (scoped) and MANAGER; writes are
- * MANAGER-only (enforced here, not just in the UI — CLAUDE.md). Roles are checked
- * after requireAuth has attached req.user.
+ * Service-user routes. Reads are open to STAFF/KEY_WORKER (scoped) and MANAGER. Creating a
+ * service user is MANAGER-only; editing, (de)activating and deleting are MANAGER + KEY_WORKER
+ * (supervisory). Enforced here, not just in the UI — CLAUDE.md. Roles are checked after
+ * requireAuth has attached req.user.
  */
 export const serviceUserRouter = Router();
 
@@ -14,6 +15,7 @@ export const serviceUserRouter = Router();
 // (`/:id/report`, scoped in the report controller). STAFF/KEY_WORKER reads are scoped to the
 // service users they are assigned to, in the controller.
 const canRead = requireRole('STAFF', 'KEY_WORKER', 'MANAGER');
+const canEdit = requireRole('MANAGER', 'KEY_WORKER');
 
 serviceUserRouter.get('/', requireAuth, canRead, serviceUserController.list);
 // Period report (weeks/months/up to a year) for one service user. MANAGER, plus an auditor only for
@@ -26,11 +28,6 @@ serviceUserRouter.get(
 );
 serviceUserRouter.get('/:id', requireAuth, canRead, serviceUserController.getById);
 serviceUserRouter.post('/', requireAuth, requireRole('MANAGER'), serviceUserController.create);
-serviceUserRouter.put('/:id', requireAuth, requireRole('MANAGER'), serviceUserController.update);
-serviceUserRouter.patch(
-  '/:id/active',
-  requireAuth,
-  requireRole('MANAGER'),
-  serviceUserController.setActive,
-);
-serviceUserRouter.delete('/:id', requireAuth, requireRole('MANAGER'), serviceUserController.remove);
+serviceUserRouter.put('/:id', requireAuth, canEdit, serviceUserController.update);
+serviceUserRouter.patch('/:id/active', requireAuth, canEdit, serviceUserController.setActive);
+serviceUserRouter.delete('/:id', requireAuth, canEdit, serviceUserController.remove);

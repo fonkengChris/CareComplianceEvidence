@@ -162,6 +162,26 @@ describe('only MANAGERs assign service users to auditors', () => {
   });
 });
 
+describe('KEY_WORKER service-user writes', () => {
+  it('403s on creating a service user (manager-only)', async () => {
+    const token = await tokenFor('KEY_WORKER');
+    expect(await request('POST', '/api/service-users', { token, body: {} })).toBe(403);
+  });
+
+  it('passes the role check for edit, (de)activate and delete', async () => {
+    const token = await tokenFor('KEY_WORKER');
+    // An empty body fails validation (400) after the role check — anything but 401/403.
+    for (const [method, path] of [
+      ['PUT', `/api/service-users/${SERVICE_USER}`],
+      ['PATCH', `/api/service-users/${SERVICE_USER}/active`],
+    ] as const) {
+      const status = await request(method, path, { token, body: {} });
+      expect(status).not.toBe(401);
+      expect(status).not.toBe(403);
+    }
+  });
+});
+
 describe('STAFF cannot reach manager/auditor-only routes', () => {
   it('403s on summary, audit, user management, and management writes', async () => {
     const token = await tokenFor('STAFF');

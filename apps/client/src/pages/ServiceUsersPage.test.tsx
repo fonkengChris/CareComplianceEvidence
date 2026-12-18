@@ -173,7 +173,19 @@ describe('ServiceUsersPage', () => {
     expect((await screen.findByRole('alert')).textContent).toContain('Deactivate them instead.');
   });
 
-  it('hides the delete button from non-managers', async () => {
+  it('gives a key worker edit and delete, but not "New service user"', async () => {
+    mockList('KEY_WORKER');
+    window.confirm = () => true;
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: 'Delete Ada Lovelace' }));
+    await waitFor(() => {
+      expect(deleted).toEqual([`/api/service-users/${rows[0].id}`]);
+    });
+    expect(screen.getByRole('link', { name: 'Edit' })).toBeDefined();
+    expect(screen.queryByRole('link', { name: 'New service user' })).toBeNull();
+  });
+
+  it('hides the delete button from staff', async () => {
     mockList('STAFF');
     renderPage();
     await screen.findByText('Ada Lovelace');

@@ -23,7 +23,7 @@ import { type ActiveFilter, deleteServiceUser, fetchServiceUsers } from '../lib/
  * Service user list: a table (manager pattern, not mobile cards) with an
  * active/inactive/all filter. Rows link through to the detail view and show the home each
  * service user belongs to (homes hold the address, so service users have none of their own). Managers also get
- * a link to create and a delete button (confirmed first; the server refuses once the
+ * a link to create; managers and key workers get edit and delete buttons (confirmed first; the server refuses once the
  * service user has week plans — those can only be deactivated). The filter is part of the
  * query key so switching it refetches.
  */
@@ -37,6 +37,8 @@ const FILTERS: { value: ActiveFilter; label: string }[] = [
 export default function ServiceUsersPage() {
   const { user } = useAuth();
   const isManager = user?.role === 'MANAGER';
+  // Key workers (supervisory) may edit and delete service users too; only managers create them.
+  const canEdit = isManager || user?.role === 'KEY_WORKER';
   const [filter, setFilter] = useState<ActiveFilter>('active');
   const { data, isLoading, isError } = useQuery({
     queryKey: ['service-users', filter],
@@ -130,7 +132,7 @@ export default function ServiceUsersPage() {
                   <TableHead>Home</TableHead>
                   <TableHead>Contracted hours</TableHead>
                   <TableHead>Status</TableHead>
-                  {isManager && <TableHead className="text-right">Actions</TableHead>}
+                  {canEdit && <TableHead className="text-right">Actions</TableHead>}
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -140,6 +142,7 @@ export default function ServiceUsersPage() {
                     serviceUser={su}
                     homeName={su.homeId ? homeNameById.get(su.homeId) : undefined}
                     isManager={isManager}
+                    canEdit={canEdit}
                     onDelete={confirmDelete}
                     deleting={remove.isPending && remove.variables === su.id}
                   />
@@ -157,12 +160,14 @@ function ServiceUserRow({
   serviceUser,
   homeName,
   isManager,
+  canEdit,
   onDelete,
   deleting,
 }: {
   serviceUser: ServiceUser;
   homeName: string | undefined;
   isManager: boolean;
+  canEdit: boolean;
   onDelete: (serviceUser: ServiceUser) => void;
   deleting: boolean;
 }) {
@@ -195,7 +200,7 @@ function ServiceUserRow({
           <Badge variant="secondary">Inactive</Badge>
         )}
       </TableCell>
-      {isManager && (
+      {canEdit && (
         <TableCell className="text-right">
           <div className="flex justify-end gap-2">
             <Link

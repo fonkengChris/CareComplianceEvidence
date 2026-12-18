@@ -27,7 +27,7 @@ import { generateWeekFromTemplate } from '../lib/week-plan-templates';
 import { fetchWeekPlans } from '../lib/week-plans';
 
 /**
- * Read-only detail view for a service user. Managers get an Edit link and a
+ * Read-only detail view for a service user. Managers and key workers get an Edit link and a
  * Deactivate/Reactivate toggle (soft delete). The active toggle is a mutation that
  * invalidates the cached list + detail so the change is reflected everywhere.
  */
@@ -142,7 +142,7 @@ export default function ServiceUserDetailPage() {
             <Badge variant="secondary">Inactive</Badge>
           )}
         </div>
-        {isManager && (
+        {canPlan && (
           <div className="flex gap-2">
             <Link
               to={`/service-users/${data.id}/edit`}

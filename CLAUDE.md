@@ -70,7 +70,7 @@ Rules to preserve when touching this model:
 | Role | Can | Cannot |
 |---|---|---|
 | **STAFF** | View assigned plans, record time spent/comments/outcome | Change contracted hours, edit allocated time, manage service users, edit calculated totals |
-| **KEY_WORKER** | Supervisory: everything STAFF can, but across **every** home and service user with no shift/check-in code needed (recording, house checks at any home), plus weekly planning (create/edit/duplicate week plans, templates, generate weeks), the house-checks review (all-homes overview + per-home week grid) and the Reports page for all service users | Manage service users/homes/users/assignments, edit check templates or settings; week plans older than the staff history window (use Reports) |
+| **KEY_WORKER** | Supervisory: everything STAFF can, but across **every** home and service user with no shift/check-in code needed (recording, house checks at any home), plus weekly planning (create/edit/duplicate week plans, templates, generate weeks), the house-checks review (all-homes overview + per-home week grid), the Reports page for all service users, and editing/(de)activating/deleting existing service users | Create service users; manage homes/users/assignments, edit check templates or settings; week plans older than the staff history window (use Reports) |
 | **MANAGER** | Full CRUD on service users, week plans, activities; view summaries/reports | — |
 | **AUDITOR** | Reports page only — for the service users a manager **assigned** them on their user form (GDPR: an auditor never lists or learns of any other service user) | Any write; any other read (dashboard, service users, homes, week plans, audit history, settings, or any list of service users) |
 

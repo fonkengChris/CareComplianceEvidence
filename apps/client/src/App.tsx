@@ -54,6 +54,7 @@ export default function App() {
           <Route element={<ProtectedRoute roles={['MANAGER', 'KEY_WORKER']} />}>
             <Route path="/service-users" element={<ServiceUsersPage />} />
             <Route path="/service-users/:id" element={<ServiceUserDetailPage />} />
+            <Route path="/service-users/:id/edit" element={<ServiceUserFormPage />} />
             <Route path="/week-plans/:id" element={<WeekPlanDetailPage />} />
             <Route path="/week-plans/:id/edit" element={<WeekPlanFormPage />} />
             <Route
@@ -83,7 +84,8 @@ export default function App() {
             <Route path="/checks/:templateId/:homeId/:dueDate" element={<CheckFormPage />} />
             <Route path="/checks/submissions/:id" element={<CheckSubmissionPage />} />
           </Route>
-          {/* Service user / user management writes are MANAGER-only (server-enforced too). */}
+          {/* Creating service users and user/home management are MANAGER-only (server-enforced
+              too); key workers may edit/delete existing service users (route above). */}
           <Route element={<ProtectedRoute roles={['MANAGER']} />}>
             <Route path="/users" element={<UsersPage />} />
             <Route path="/users/new" element={<UserFormPage />} />
@@ -91,7 +93,6 @@ export default function App() {
             <Route path="/homes/new" element={<HomeFormPage />} />
             <Route path="/homes/:id/edit" element={<HomeFormPage />} />
             <Route path="/service-users/new" element={<ServiceUserFormPage />} />
-            <Route path="/service-users/:id/edit" element={<ServiceUserFormPage />} />
           </Route>
           {/* Compliance thresholds (Phase 6) now live on the Reports page; keep the old
               path working as a redirect for bookmarks. */}
